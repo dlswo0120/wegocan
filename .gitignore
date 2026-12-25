@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+
+# 받은 원자료는 저장소에 올리지 않습니다.
+# GenRank.com 약관: 데이터를 다른 순위 사이트·데이터베이스로 다시 공개하지 않기.
+# 직접 만들려면 README의 순서대로 키를 넣고 npm run pull을 돌리세요.
+data/raw/
+data/derived/
+wegocan_access_list.json
+
+# 작업 중 생긴 파일
+*.zip
+Claude outputs/

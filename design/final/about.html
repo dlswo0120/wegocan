@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>판정 규칙과 소개 — 우리 같이 갈 수 있나요?</title>
+    <meta
+      name="description"
+      content="우리 같이 갈 수 있나요?의 무장애 판정 규칙, 누가 언제 정했는지, 사람이 한 일과 AI가 한 일, 데이터 출처를 안내합니다."
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">본문으로 바로 가기</a>
+
+    <header class="site-header">
+      <div class="page-shell site-header-inner">
+        <a class="site-brand" href="index.html">우리 같이 갈 수 있나요?</a>
+        <nav class="site-nav" aria-label="주요 화면">
+          <a href="index.html">코스 굴러가기</a>
+          <a href="question.html">질문별 비교</a>
+          <a href="place.html">장소 기록</a>
+          <a href="facts.html">사실</a>
+          <a href="about.html" aria-current="page">소개</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" class="page-shell">
+      <section class="hero-section" aria-labelledby="about-title">
+        <h1 id="about-title" class="page-title">판정 규칙과 소개</h1>
+        <p class="page-lead">
+          돌 전후 아기를 데리고 주말 나들이를 준비하는 부모, 휠체어 이용자, 걷기 힘든 어르신 일행이 출발 전날 밤 미리 확인할 수 있도록 만들었습니다.
+        </p>
+      </section>
+
+      <!-- 판정 규칙 -->
+      <section class="prose-section" aria-labelledby="rules-heading">
+        <h2 id="rules-heading" class="section-heading">4가지 판정 규칙</h2>
+        <p>
+          판정 기준은 <strong>2026년 12월</strong>에 서비스 제작자가 한국관광공사 무장애 여행 정보의 문구 체계를 직접 읽고 정했습니다. 색만으로 구분하지 않고 언제나 기호를 함께 씁니다.
+        </p>
+        <ul class="rule-list">
+          <li>
+            <span class="rule-symbol verdict-pass">○ 통과</span>
+            <span class="rule-desc">
+              출입 경로에 단차 없음·경사로·평탄 동선 등 걸림이 없다는 기록이 있고, 해당 일행에게 치명적인 제한 문구가 없을 때.
+            </span>
+          </li>
+          <li>
+            <span class="rule-symbol verdict-partial">△ 일부 막힘</span>
+            <span class="rule-desc">
+              주출입구 진입은 가능하지만 흙길, 숲길, 언덕 경사, 일부 구역 계단처럼 어려운 구간이 함께 적혀 있을 때.
+            </span>
+          </li>
+          <li>
+            <span class="rule-symbol verdict-blocked">× 막힘</span>
+            <span class="rule-desc">
+              급경사, 계단 전용 진입, 접근 불가 등 해당 일행이 들어가기 어렵다는 기록이 명시되어 있을 때.
+            </span>
+          </li>
+          <li>
+            <span class="rule-symbol verdict-unknown">? 모름</span>
+            <span class="rule-desc">
+              한국관광공사 무장애 여행 정보에 장소 자체가 없거나 해당 항목 기록이 비어 있을 때. 막힌 곳으로 단정하지 않고 중립적으로 표시합니다.
+            </span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- 사람이 한 일과 AI가 한 일 -->
+      <section class="prose-section" aria-labelledby="roles-heading">
+        <h2 id="roles-heading" class="section-heading">사람이 한 일과 AI가 한 일</h2>
+        <p>
+          <strong>사람이 한 일</strong>: 가족 나들이 질문 8개 선정, 일행 3가지(아기와 함께·휠체어·어르신)별 ○△×? 판정 규칙 설계, 한국관광공사 무장애 문구 예외 사례 검수, 전화 문의 문장 작성.
+        </p>
+        <p>
+          <strong>프로그램과 AI가 한 일</strong>: AI 6곳의 답변은 GenRank.com이 매주 일요일 자동 수집합니다. 본 서비스는 그 답변에서 장소 이름을 한국관광공사 관광지 ID와 대조하고, 정해진 규칙에 따라 매주 정적 페이지를 다시 만듭니다. 판정 문장을 AI가 새로 지어내지 않고 한국관광공사 원문 기록을 그대로 보여 줍니다.
+        </p>
+      </section>
+
+      <!-- 데이터 출처 -->
+      <section class="prose-section prose-section--last" aria-labelledby="sources-heading">
+        <h2 id="sources-heading" class="section-heading">데이터 출처와 갱신 주기</h2>
+        <p>
+          <strong>AI 추천 답변 원문</strong>:
+          <a href="https://www.genrank.com" target="_blank" rel="noopener noreferrer">GenRank.com</a>
+          주간 측정 기록 (매주 일요일 갱신). 측정 대상은 Claude, ChatGPT, Gemini, 네이버 AI 브리핑, 구글 AI 개요, 네이버 AI탭 6곳입니다.
+        </p>
+        <p>
+          <strong>무장애 여행 정보</strong>: 한국관광공사 국문 관광정보·무장애 여행 정보(TourAPI). 현장 공사나 운영 변경으로 실제와 다를 수 있으므로, 수유실이나 출입 경로가 꼭 필요한 경우 출발 전 전화로 확인해 주세요.
+        </p>
+        <p class="stop-meta mt-16">
+          <span>규칙 최종 수정: <!-- about.ruleUpdated -->2026년 12월 20일</span>
+          <span aria-hidden="true">·</span>
+          <a href="index.html">코스 굴러가기로 돌아가기</a>
+        </p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="page-shell">
+        <p>
+          출처: GenRank.com (<!-- current.week -->2026년 12월 20일 측정) · 한국관광공사 무장애 여행 정보
+        </p>
+        <div class="site-footer-links">
+          <a href="index.html">코스 굴러가기</a>
+          <a href="question.html">질문별 비교</a>
+          <a href="place.html">장소 기록</a>
+          <a href="facts.html">사실과 센 방법</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

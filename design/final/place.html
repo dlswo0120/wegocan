@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>서울숲 무장애 기록 — 우리 같이 갈 수 있나요?</title>
+    <meta
+      name="description"
+      content="서울숲의 출입 경로, 유모차, 수유실, 영유아 가족, 화장실, 엘리베이터, 주차, 휠체어 대여 무장애 여행 기록 전체입니다."
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">본문으로 바로 가기</a>
+
+    <header class="site-header">
+      <div class="page-shell site-header-inner">
+        <a class="site-brand" href="index.html">우리 같이 갈 수 있나요?</a>
+        <nav class="site-nav" aria-label="주요 화면">
+          <a href="index.html">코스 굴러가기</a>
+          <a href="question.html">질문별 비교</a>
+          <a href="place.html" aria-current="page">장소 기록</a>
+          <a href="facts.html">사실</a>
+          <a href="about.html">소개</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" class="page-shell">
+      <div id="place-app">
+        <section class="hero-section" aria-labelledby="place-title">
+          <p class="field-label">장소 무장애 기록</p>
+          <h1 id="place-title" class="page-title"><!-- place.name -->서울숲</h1>
+          <p class="page-lead">
+            전화번호:
+            <span id="place-tel">
+              <!-- place.tel -->
+              <a href="tel:024602905">02-460-2905</a>
+            </span>
+            <span aria-hidden="true"> · </span>
+            <a
+              id="place-genrank-link"
+              href="https://www.genrank.com/ko-kr/e/seoul-forest"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GenRank.com에서 원문 보기
+            </a>
+          </p>
+        </section>
+
+        <!-- 일행별 판정 -->
+        <section aria-labelledby="place-verdicts-heading">
+          <h2 id="place-verdicts-heading" class="section-heading">일행별 판정</h2>
+          <ul class="verdict-list">
+            <li class="verdict-row">
+              <span class="verdict-row-label">아기와 함께</span>
+              <span id="place-verdict-baby" class="verdict-row-value verdict-partial">
+                <!-- place.verdicts.baby.verdict -->△ 일부 막힘
+              </span>
+              <p id="place-reason-baby" class="verdict-row-reason">
+                <!-- place.verdicts.baby.reasons -->출입 경로: 출입구까지 단차가 없어 휠체어 접근 가능함(데크로드, 숲길 구간 있음) / 유모차: 유모차 무료대여 가능함 (방문자센터)
+              </p>
+            </li>
+            <li class="verdict-row">
+              <span class="verdict-row-label">휠체어</span>
+              <span id="place-verdict-wheelchair" class="verdict-row-value verdict-partial">
+                <!-- place.verdicts.wheelchair.verdict -->△ 일부 막힘
+              </span>
+              <p id="place-reason-wheelchair" class="verdict-row-reason">
+                <!-- place.verdicts.wheelchair.reasons -->화장실: 장애인 전용 화장실 있음(각 일반화장실마다) / 출입 경로: 출입구까지 단차가 없으나 일부 흙길·숲길 구간 있음
+              </p>
+            </li>
+            <li class="verdict-row">
+              <span class="verdict-row-label">어르신</span>
+              <span id="place-verdict-elder" class="verdict-row-value verdict-partial">
+                <!-- place.verdicts.elder.verdict -->△ 일부 막힘
+              </span>
+              <p id="place-reason-elder" class="verdict-row-reason">
+                <!-- place.verdicts.elder.reasons -->휠체어: 휠체어 대여 가능함(방문자센터에서 5대) / 출입 경로: 평탄한 구간이 많으나 생태숲 일부 경사·흙길 구간 있음
+              </p>
+            </li>
+          </ul>
+        </section>
+
+        <hr class="divider" />
+
+        <!-- 아기 체크리스트 -->
+        <section aria-labelledby="baby-check-heading">
+          <h2 id="baby-check-heading" class="section-heading">아기 편의시설 확인</h2>
+          <p id="place-baby-checklist" class="baby-checklist">
+            <!-- place.baby -->
+            <span class="baby-check-item baby-check-item--ok">○ 유모차 대여</span>
+            <span class="baby-check-item baby-check-item--none">- 수유실 기록 없음</span>
+            <span class="baby-check-item baby-check-item--none">- 기저귀 교환대 기록 없음</span>
+            <span class="baby-check-item baby-check-item--none">- 유아 의자 기록 없음</span>
+            <span class="baby-check-item baby-check-item--none">- 엘리베이터 기록 없음</span>
+          </p>
+          <p class="page-lead">
+            방문 전 전화로 물어보실 때 아래 문장을 복사해 쓸 수 있어요.
+          </p>
+          <div class="mt-10">
+            <button
+              type="button"
+              id="btn-place-copy-inquiry"
+              class="inline-btn"
+              aria-label="유모차와 수유실 문의 문장 복사하기"
+            >
+              물어볼 문장 복사하기
+            </button>
+            <span id="place-copy-feedback" class="copy-feedback" role="status" hidden></span>
+          </div>
+        </section>
+
+        <hr class="divider" />
+
+        <!-- 한국관광공사 무장애 여행 정보 8개 항목 전체 -->
+        <section aria-labelledby="full-record-heading">
+          <h2 id="full-record-heading" class="section-heading">한국관광공사 무장애 기록 전체</h2>
+          <dl class="record-list">
+            <div class="record-item">
+              <dt class="record-term">출입 경로</dt>
+              <dd id="record-accessRoute" class="record-desc">
+                <!-- place.records.accessRoute -->출입구까지 단차가 없어 휠체어 접근 가능함(데크로드, 숲길 구간 있음)
+              </dd>
+            </div>
+            <div class="record-item">
+              <dt class="record-term">유모차</dt>
+              <dd id="record-stroller" class="record-desc">
+                <!-- place.records.stroller -->유모차 무료대여 가능함 (방문자센터)
+              </dd>
+            </div>
+            <div class="record-item">
+              <dt class="record-term">수유실</dt>
+              <dd id="record-lactation" class="record-desc record-desc--empty">
+                <!-- place.records.lactation -->무장애 정보에 기록이 없습니다
+              </dd>
+            </div>
+            <div class="record-item">
+              <dt class="record-term">영유아 가족</dt>
+              <dd id="record-infantFamily" class="record-desc record-desc--empty">
+                <!-- place.records.infantFamily -->무장애 정보에 기록이 없습니다
+              </dd>
+            </div>
+            <div class="record-item">
+              <dt class="record-term">화장실</dt>
+              <dd id="record-restroom" class="record-desc">
+                <!-- place.records.restroom -->장애인 전용 화장실 있음(각 일반화장실마다)
+              </dd>
+            </div>
+            <div class="record-item">
+              <dt class="record-term">엘리베이터</dt>
+              <dd id="record-elevator" class="record-desc record-desc--empty">
+                <!-- place.records.elevator -->무장애 정보에 기록이 없습니다
+              </dd>
+            </div>
+            <div class="record-item">
+              <dt class="record-term">주차</dt>
+              <dd id="record-parking" class="record-desc">
+                <!-- place.records.parking -->장애인 주차장 있음(지하주차장 내 지정 구역)
+              </dd>
+            </div>
+            <div class="record-item">
+              <dt class="record-term">휠체어 대여</dt>
+              <dd id="record-wheelchairRent" class="record-desc">
+                <!-- place.records.wheelchairRent -->휠체어 대여 가능함(방문자센터에서 5대)
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <hr class="divider" />
+
+        <!-- 이 장소를 추천한 AI와 질문 -->
+        <section aria-labelledby="recommended-by-heading">
+          <h2 id="recommended-by-heading" class="section-heading">이 장소를 추천한 AI와 질문</h2>
+          <ul class="source-list">
+            <!-- place.mentions.each -->
+            <li>
+              <a href="question.html?q=attractions-families-ko"><!-- question.text -->가족이 가기 좋은 명소는?</a>
+              <span class="table-ai-list">Claude · ChatGPT · Gemini · 네이버 AI 브리핑 · 네이버 AI탭</span>
+            </li>
+            <li>
+              <a href="question.html?q=date-spots-ko"><!-- question.text -->데이트 명소는?</a>
+              <span class="table-ai-list">Claude · Gemini · 네이버 AI 브리핑</span>
+            </li>
+            <!-- /place.mentions.each -->
+          </ul>
+          <p class="stop-meta mt-14">
+            <span><!-- current.week -->2026년 12월 20일 측정</span>
+            <span aria-hidden="true">·</span>
+            <a href="index.html">코스 굴러가기로 돌아가기</a>
+          </p>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="page-shell">
+        <p>
+          출처: GenRank.com (<!-- current.week -->2026년 12월 20일 측정) · 한국관광공사 무장애 여행 정보
+        </p>
+        <div class="site-footer-links">
+          <a href="index.html">코스 굴러가기</a>
+          <a href="question.html">질문별 비교</a>
+          <a href="facts.html">사실과 센 방법</a>
+          <a href="about.html">판정 규칙과 소개</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      window.SITE_DATA = {
+        week: "2026-12-20",
+        current: {
+          places: {
+            "seoul-forest": {
+              key: "seoul-forest",
+              name: "서울숲",
+              tel: "02-460-2905",
+              genrankUrl: "https://www.genrank.com/ko-kr/e/seoul-forest",
+              baby: [
+                { key: "strollerRent", label: "유모차 대여", ok: true },
+                { key: "lactation", label: "수유실", ok: false },
+                { key: "diaper", label: "기저귀 교환대", ok: false },
+                { key: "babyChair", label: "유아 의자", ok: false },
+                { key: "elevator", label: "엘리베이터", ok: false }
+              ],
+              verdicts: {
+                baby: {
+                  verdict: "partial",
+                  reasons: [
+                    { ok: true, text: "출입 경로: 출입구까지 단차가 없어 휠체어 접근 가능함(데크로드, 숲길 구간 있음)" },
+                    { ok: true, text: "유모차: 유모차 무료대여 가능함 (방문자센터)" }
+                  ]
+                },
+                wheelchair: {
+                  verdict: "partial",
+                  reasons: [
+                    { ok: true, text: "화장실: 장애인 전용 화장실 있음(각 일반화장실마다)" }
+                  ]
+                },
+                elder: {
+                  verdict: "partial",
+                  reasons: [
+                    { ok: true, text: "휠체어: 휠체어 대여 가능함(방문자센터에서 5대)" }
+                  ]
+                }
+              },
+              records: {
+                accessRoute: "출입구까지 단차가 없어 휠체어 접근 가능함(데크로드, 숲길 구간 있음)",
+                stroller: "유모차 무료대여 가능함 (방문자센터)",
+                lactation: null,
+                infantFamily: null,
+                restroom: "장애인 전용 화장실 있음(각 일반화장실마다)",
+                elevator: null,
+                parking: "장애인 주차장 있음(지하주차장 내 지정 구역)",
+                wheelchairRent: "휠체어 대여 가능함(방문자센터에서 5대)"
+              }
+            },
+            "huinnyeoul": {
+              key: "huinnyeoul",
+              name: "흰여울문화마을",
+              tel: null,
+              genrankUrl: "https://www.genrank.com/ko-kr/e/huinnyeoul",
+              baby: [],
+              verdicts: {
+                baby: { verdict: "unknown", reasons: [{ ok: null, text: "무장애 정보에 이 장소의 기록이 없습니다" }] },
+                wheelchair: { verdict: "unknown", reasons: [{ ok: null, text: "무장애 정보에 이 장소의 기록이 없습니다" }] },
+                elder: { verdict: "unknown", reasons: [{ ok: null, text: "무장애 정보에 이 장소의 기록이 없습니다" }] }
+              },
+              records: {
+                accessRoute: null,
+                stroller: null,
+                lactation: null,
+                infantFamily: null,
+                restroom: null,
+                elevator: null,
+                parking: null,
+                wheelchairRent: null
+              }
+            },
+            "national-museum-of-korea": {
+              key: "national-museum-of-korea",
+              name: "국립중앙박물관",
+              tel: "02-2077-9000",
+              genrankUrl: "https://www.genrank.com/ko-kr/e/national-museum-of-korea",
+              baby: [
+                { key: "strollerRent", label: "유모차 대여", ok: true },
+                { key: "lactation", label: "수유실", ok: true },
+                { key: "diaper", label: "기저귀 교환대", ok: true },
+                { key: "babyChair", label: "유아 의자", ok: false },
+                { key: "elevator", label: "엘리베이터", ok: true }
+              ],
+              verdicts: {
+                baby: {
+                  verdict: "pass",
+                  reasons: [{ ok: true, text: "출입 경로: 주출입구까지 턱이 없고 경사로가 설치되어 유모차·휠체어 접근 가능함" }]
+                },
+                wheelchair: {
+                  verdict: "pass",
+                  reasons: [{ ok: true, text: "엘리베이터: 전 층 연결 엘리베이터 및 장애인 화장실 있음" }]
+                },
+                elder: {
+                  verdict: "pass",
+                  reasons: [{ ok: true, text: "휠체어: 안내데스크 무료 대여 가능함" }]
+                }
+              },
+              records: {
+                accessRoute: "주출입구까지 턱이 없고 경사로가 설치되어 유모차·휠체어 접근 가능함",
+                stroller: "전시관 안내데스크에서 유모차 무료 대여 가능함",
+                lactation: "상설전시관 1층과 어린이박물관 내 수유실 있음",
+                infantFamily: "기저귀 교환대 및 이유식 데우기 공간 있음",
+                restroom: "각 층 장애인 전용 화장실 있음",
+                elevator: "전 층 연결 엘리베이터 운영",
+                parking: "장애인 전용 주차 구역 및 주차장 연결 엘리베이터 있음",
+                wheelchairRent: "안내데스크에서 무료 대여 가능함"
+              }
+            },
+            "namsan-seoul-tower": {
+              key: "namsan-seoul-tower",
+              name: "남산서울타워 산책로 입구",
+              tel: "02-3455-9277",
+              genrankUrl: "https://www.genrank.com/ko-kr/e/namsan-seoul-tower",
+              baby: [
+                { key: "strollerRent", label: "유모차 대여", ok: false },
+                { key: "lactation", label: "수유실", ok: true },
+                { key: "diaper", label: "기저귀 교환대", ok: true },
+                { key: "babyChair", label: "유아 의자", ok: false },
+                { key: "elevator", label: "엘리베이터", ok: true }
+              ],
+              verdicts: {
+                baby: {
+                  verdict: "blocked",
+                  reasons: [{ ok: false, text: "출입 경로: 케이블카 승강장 및 광장 진입 구간에 급경사와 계단이 있어 유모차 단독 진입 어려움" }]
+                },
+                wheelchair: {
+                  verdict: "blocked",
+                  reasons: [{ ok: false, text: "출입 경로: 광장 진입 구간 경사가 급해 동반 보조 없이 접근 어려움" }]
+                },
+                elder: {
+                  verdict: "blocked",
+                  reasons: [{ ok: false, text: "출입 경로: 순환버스 하차 후 전망대 광장까지 긴 오르막 경사 구간 있음" }]
+                }
+              },
+              records: {
+                accessRoute: "케이블카 승강장 및 광장 진입 구간에 급경사와 계단이 있어 단독 진입 어려움",
+                stroller: null,
+                lactation: "전망대 플라자 내 수유실 있음",
+                infantFamily: "화장실 내 기저귀 교환대 있음",
+                restroom: "플라자 1층 장애인 화장실 있음",
+                elevator: "타워 전망대 이동 엘리베이터 있음",
+                parking: "일반 차량 정상 진입 불가, 순환버스 또는 케이블카 이용",
+                wheelchairRent: null
+              }
+            }
+          }
+        }
+      };
+    </script>
+    <script src="game.js" defer></script>
+  </body>
+</html>

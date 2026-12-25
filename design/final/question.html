@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>질문별 비교 — 우리 같이 갈 수 있나요?</title>
+    <meta
+      name="description"
+      content="한 질문에 AI 6곳이 추천한 장소 전부와 아기와 함께·휠체어·어르신 판정을 표로 비교합니다."
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">본문으로 바로 가기</a>
+
+    <header class="site-header">
+      <div class="page-shell site-header-inner">
+        <a class="site-brand" href="index.html">우리 같이 갈 수 있나요?</a>
+        <nav class="site-nav" aria-label="주요 화면">
+          <a href="index.html">코스 굴러가기</a>
+          <a href="question.html" aria-current="page">질문별 비교</a>
+          <a href="place.html">장소 기록</a>
+          <a href="facts.html">사실</a>
+          <a href="about.html">소개</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" class="page-shell">
+      <p id="question-live-region" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+
+      <section class="hero-section" aria-labelledby="question-page-title">
+        <h1 id="question-page-title" class="page-title">
+          <!-- current.text -->가족이 가기 좋은 명소는?
+        </h1>
+        <p id="question-page-meta" class="page-lead">
+          <!-- current.week -->2026년 12월 20일 측정 · AI 6곳이 추천한 장소 전체와 일행 3가지 판정을 비교합니다.
+        </p>
+      </section>
+
+      <!-- 질문 선택 칩 -->
+      <section class="question-section" aria-labelledby="q-switch-label">
+        <h2 id="q-switch-label" class="field-label">다른 질문 보기</h2>
+        <div class="question-scroller" role="group" aria-label="질문 선택">
+          <button
+            type="button"
+            class="question-chip"
+            data-question-slug="attractions-families-ko"
+            aria-pressed="true"
+            aria-label="가족이 가기 좋은 명소 표 보기"
+          >
+            가족이 가기 좋은 명소
+          </button>
+          <button
+            type="button"
+            class="question-chip"
+            data-question-slug="zoo-kids-ko"
+            aria-pressed="false"
+            aria-label="아이랑 가기 좋은 동물원 표 보기"
+          >
+            아이랑 가기 좋은 동물원
+          </button>
+          <button
+            type="button"
+            class="question-chip"
+            data-question-slug="aquarium-kids-ko"
+            aria-pressed="false"
+            aria-label="아쿠아리움 표 보기"
+          >
+            아쿠아리움
+          </button>
+          <button
+            type="button"
+            class="question-chip"
+            data-question-slug="beach-families-ko"
+            aria-pressed="false"
+            aria-label="가족이 가기 좋은 해변 표 보기"
+          >
+            가족이 가기 좋은 해변
+          </button>
+          <button
+            type="button"
+            class="question-chip"
+            data-question-slug="rainy-day-indoor-ko"
+            aria-pressed="false"
+            aria-label="비 오는 날 실내 명소 표 보기"
+          >
+            비 오는 날 실내 명소
+          </button>
+          <button
+            type="button"
+            class="question-chip"
+            data-question-slug="museum-families-ko"
+            aria-pressed="false"
+            aria-label="박물관 표 보기"
+          >
+            박물관
+          </button>
+          <button
+            type="button"
+            class="question-chip"
+            data-question-slug="restaurant-parents-ko"
+            aria-pressed="false"
+            aria-label="부모님 모시고 가는 식당 표 보기"
+          >
+            부모님 모시고 가는 식당
+          </button>
+          <button
+            type="button"
+            class="question-chip"
+            data-question-slug="date-spots-ko"
+            aria-pressed="false"
+            aria-label="데이트 명소 표 보기"
+          >
+            데이트 명소
+          </button>
+        </div>
+      </section>
+
+      <p id="notice-slow" class="notice-banner" role="status" hidden>
+        4초가 넘었어요. 연결이 느린 것 같아요
+      </p>
+
+      <section id="state-error" class="state-panel" role="alert" hidden>
+        <p class="state-panel-message">자료를 읽지 못했어요</p>
+        <p class="state-panel-sub">이 질문의 JSON 파일이 아직 준비되지 않았거나 연결이 끊어졌어요.</p>
+      </section>
+
+      <!-- AI 6곳 추천 장소 × 일행 3가지 판정 비교표 -->
+      <section aria-labelledby="compare-table-heading">
+        <div class="course-toolbar">
+          <h2 id="compare-table-heading" class="section-heading heading-flush">
+            추천 장소와 일행별 판정
+          </h2>
+          <a class="course-toolbar-link" href="index.html">길 위에서 굴러가 보기</a>
+        </div>
+
+        <p class="page-lead mb-14">
+          장소 이름을 누르면 출입 경로, 수유실, 화장실 등 무장애 기록 전체를 볼 수 있어요.
+        </p>
+
+        <div class="table-wrap" role="region" aria-label="질문별 추천 장소 비교표" tabindex="0">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">장소 · 추천한 AI</th>
+                <th scope="col">아기와 함께</th>
+                <th scope="col">휠체어</th>
+                <th scope="col">어르신</th>
+              </tr>
+            </thead>
+            <tbody id="question-table-body">
+              <!-- places.each -->
+              <tr>
+                <td>
+                  <a class="table-place-link" href="place.html?place=seoul-forest"><!-- place.name -->서울숲</a>
+                  <span class="table-ai-list"><!-- place.models -->Claude · ChatGPT · Gemini · 네이버 AI 브리핑 · 네이버 AI탭</span>
+                </td>
+                <td class="verdict-col verdict-partial">△ 일부 막힘</td>
+                <td class="verdict-col verdict-partial">△ 일부 막힘</td>
+                <td class="verdict-col verdict-partial">△ 일부 막힘</td>
+              </tr>
+              <tr>
+                <td>
+                  <a class="table-place-link" href="place.html?place=huinnyeoul"><!-- place.name -->흰여울문화마을</a>
+                  <span class="table-ai-list"><!-- place.models -->Claude · Gemini · 구글 AI 개요</span>
+                </td>
+                <td class="verdict-col verdict-unknown">? 모름</td>
+                <td class="verdict-col verdict-unknown">? 모름</td>
+                <td class="verdict-col verdict-unknown">? 모름</td>
+              </tr>
+              <tr>
+                <td>
+                  <a class="table-place-link" href="place.html?place=national-museum-of-korea"><!-- place.name -->국립중앙박물관</a>
+                  <span class="table-ai-list"><!-- place.models -->Claude · ChatGPT · Gemini · 구글 AI 개요</span>
+                </td>
+                <td class="verdict-col verdict-pass">○ 통과</td>
+                <td class="verdict-col verdict-pass">○ 통과</td>
+                <td class="verdict-col verdict-pass">○ 통과</td>
+              </tr>
+              <tr>
+                <td>
+                  <a class="table-place-link" href="place.html?place=namsan-seoul-tower"><!-- place.name -->남산서울타워 산책로 입구</a>
+                  <span class="table-ai-list"><!-- place.models -->Claude · ChatGPT · 네이버 AI탭</span>
+                </td>
+                <td class="verdict-col verdict-blocked">× 막힘</td>
+                <td class="verdict-col verdict-blocked">× 막힘</td>
+                <td class="verdict-col verdict-blocked">× 막힘</td>
+              </tr>
+              <tr>
+                <td>
+                  <a class="table-place-link" href="place.html?place=seoul-childrens-grand-park"><!-- place.name -->서울어린이대공원</a>
+                  <span class="table-ai-list"><!-- place.models -->Claude · Gemini · 네이버 AI 브리핑 · 네이버 AI탭</span>
+                </td>
+                <td class="verdict-col verdict-pass">○ 통과</td>
+                <td class="verdict-col verdict-pass">○ 통과</td>
+                <td class="verdict-col verdict-pass">○ 통과</td>
+              </tr>
+              <tr>
+                <td>
+                  <a class="table-place-link" href="place.html?place=everland"><!-- place.name -->에버랜드</a>
+                  <span class="table-ai-list"><!-- place.models -->Claude · ChatGPT · 네이버 AI 브리핑 · 구글 AI 개요</span>
+                </td>
+                <td class="verdict-col verdict-pass">○ 통과</td>
+                <td class="verdict-col verdict-partial">△ 일부 막힘</td>
+                <td class="verdict-col verdict-partial">△ 일부 막힘</td>
+              </tr>
+              <tr>
+                <td>
+                  <a class="table-place-link" href="place.html?place=coex-aquarium"><!-- place.name -->코엑스 아쿠아리움</a>
+                  <span class="table-ai-list"><!-- place.models -->ChatGPT · 네이버 AI 브리핑 · 네이버 AI탭</span>
+                </td>
+                <td class="verdict-col verdict-pass">○ 통과</td>
+                <td class="verdict-col verdict-pass">○ 통과</td>
+                <td class="verdict-col verdict-pass">○ 통과</td>
+              </tr>
+              <tr>
+                <td>
+                  <a class="table-place-link" href="place.html?place=jeonju-hanok-village"><!-- place.name -->전주한옥마을</a>
+                  <span class="table-ai-list"><!-- place.models -->Gemini · 구글 AI 개요</span>
+                </td>
+                <td class="verdict-col verdict-partial">△ 일부 막힘</td>
+                <td class="verdict-col verdict-partial">△ 일부 막힘</td>
+                <td class="verdict-col verdict-partial">△ 일부 막힘</td>
+              </tr>
+              <!-- /places.each -->
+            </tbody>
+          </table>
+        </div>
+
+        <p class="stop-meta mt-14">
+          <a
+            href="https://www.genrank.com/ko-kr/q/attractions-families-ko"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <!-- current.genrankUrl -->GenRank.com에서 이 질문 원문 보기
+          </a>
+          <span aria-hidden="true">·</span>
+          <span><!-- current.week -->2026년 12월 20일 측정</span>
+        </p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="page-shell">
+        <p>
+          출처: GenRank.com (<!-- current.week -->2026년 12월 20일 측정) · 한국관광공사 무장애 여행 정보
+        </p>
+        <div class="site-footer-links">
+          <a href="index.html">코스 굴러가기</a>
+          <a href="place.html">장소 기록</a>
+          <a href="facts.html">사실과 센 방법</a>
+          <a href="about.html">판정 규칙과 소개</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      window.SITE_DATA = {
+        week: "2026-12-20",
+        nextWeek: "2026-12-27",
+        current: {
+          slug: "attractions-families-ko",
+          text: "가족이 가기 좋은 명소는?",
+          week: "2026-12-20",
+          genrankUrl: "https://www.genrank.com/ko-kr/q/attractions-families-ko",
+          answers: [
+            {
+              model: "anthropic/claude-haiku-5.5",
+              modelName: "Claude",
+              places: ["seoul-forest", "huinnyeoul", "national-museum-of-korea", "namsan-seoul-tower", "seoul-childrens-grand-park", "everland"]
+            },
+            {
+              model: "openai/gpt-6-luna",
+              modelName: "ChatGPT",
+              places: ["everland", "seoul-forest", "coex-aquarium", "national-museum-of-korea", "namsan-seoul-tower"]
+            },
+            {
+              model: "google/gemini-3-flash",
+              modelName: "Gemini",
+              places: ["seoul-childrens-grand-park", "national-museum-of-korea", "seoul-forest", "jeonju-hanok-village", "huinnyeoul"]
+            },
+            {
+              model: "naver/ai-briefing",
+              modelName: "네이버 AI 브리핑",
+              places: ["seoul-forest", "coex-aquarium", "everland", "seoul-childrens-grand-park"]
+            },
+            {
+              model: "google/ai-overviews",
+              modelName: "구글 AI 개요",
+              places: ["national-museum-of-korea", "everland", "jeonju-hanok-village", "huinnyeoul"]
+            },
+            {
+              model: "naver/ai-tab",
+              modelName: "네이버 AI탭",
+              places: ["seoul-childrens-grand-park", "coex-aquarium", "seoul-forest", "namsan-seoul-tower"]
+            }
+          ],
+          places: {
+            "seoul-forest": {
+              key: "seoul-forest",
+              name: "서울숲",
+              verdicts: {
+                baby: { verdict: "partial", reasons: [] },
+                wheelchair: { verdict: "partial", reasons: [] },
+                elder: { verdict: "partial", reasons: [] }
+              }
+            },
+            "huinnyeoul": {
+              key: "huinnyeoul",
+              name: "흰여울문화마을",
+              verdicts: {
+                baby: { verdict: "unknown", reasons: [] },
+                wheelchair: { verdict: "unknown", reasons: [] },
+                elder: { verdict: "unknown", reasons: [] }
+              }
+            },
+            "national-museum-of-korea": {
+              key: "national-museum-of-korea",
+              name: "국립중앙박물관",
+              verdicts: {
+                baby: { verdict: "pass", reasons: [] },
+                wheelchair: { verdict: "pass", reasons: [] },
+                elder: { verdict: "pass", reasons: [] }
+              }
+            },
+            "namsan-seoul-tower": {
+              key: "namsan-seoul-tower",
+              name: "남산서울타워 산책로 입구",
+              verdicts: {
+                baby: { verdict: "blocked", reasons: [] },
+                wheelchair: { verdict: "blocked", reasons: [] },
+                elder: { verdict: "blocked", reasons: [] }
+              }
+            },
+            "seoul-childrens-grand-park": {
+              key: "seoul-childrens-grand-park",
+              name: "서울어린이대공원",
+              verdicts: {
+                baby: { verdict: "pass", reasons: [] },
+                wheelchair: { verdict: "pass", reasons: [] },
+                elder: { verdict: "pass", reasons: [] }
+              }
+            },
+            "everland": {
+              key: "everland",
+              name: "에버랜드",
+              verdicts: {
+                baby: { verdict: "pass", reasons: [] },
+                wheelchair: { verdict: "partial", reasons: [] },
+                elder: { verdict: "partial", reasons: [] }
+              }
+            },
+            "coex-aquarium": {
+              key: "coex-aquarium",
+              name: "코엑스 아쿠아리움",
+              verdicts: {
+                baby: { verdict: "pass", reasons: [] },
+                wheelchair: { verdict: "pass", reasons: [] },
+                elder: { verdict: "pass", reasons: [] }
+              }
+            },
+            "jeonju-hanok-village": {
+              key: "jeonju-hanok-village",
+              name: "전주한옥마을",
+              verdicts: {
+                baby: { verdict: "partial", reasons: [] },
+                wheelchair: { verdict: "partial", reasons: [] },
+                elder: { verdict: "partial", reasons: [] }
+              }
+            }
+          }
+        }
+      };
+    </script>
+    <script src="game.js" defer></script>
+  </body>
+</html>

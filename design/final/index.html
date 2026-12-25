@@ -1,0 +1,1232 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>우리 같이 갈 수 있나요? — 가족 나들이 무장애 확인</title>
+    <meta
+      name="description"
+      content="AI가 추천한 가족 나들이 장소, 유모차로 들어갈 수 있는지 수유실과 기저귀 교환대가 있는지 한국관광공사 무장애 여행 정보로 미리 굴러가 봅니다."
+    />
+    <meta property="og:title" content="우리 같이 갈 수 있나요?" />
+    <meta
+      property="og:description"
+      content="AI가 추천한 가족 나들이 장소, 아기랑 가도 괜찮은지 미리 굴러가 봅니다. 휠체어·어르신 일행도 볼 수 있어요."
+    />
+    <meta property="og:type" content="website" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="has-sticky-bar">
+    <a class="skip-link" href="#main-content">본문으로 바로 가기</a>
+
+    <!-- 상단 탐색 -->
+    <header class="site-header">
+      <div class="page-shell site-header-inner">
+        <a class="site-brand" href="index.html">우리 같이 갈 수 있나요?</a>
+        <nav class="site-nav" aria-label="주요 화면">
+          <a href="index.html" aria-current="page">코스 굴러가기</a>
+          <a href="question.html">질문별 비교</a>
+          <a href="place.html">장소 기록</a>
+          <a href="facts.html">사실</a>
+          <a href="about.html">소개</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" class="page-shell">
+      <div id="course-app">
+        <!-- 스크린리더 실시간 안내 -->
+        <p id="course-live-region" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+
+        <!-- 오류 상태 4: 지난 자료 안내 (기본 숨김, 자료가 지난 주일 때 hidden 해제) -->
+        <!-- notice.stale -->
+        <p id="notice-stale" class="notice-banner" role="status" hidden>
+          <!-- nextWeek.monthDay -->12월 27일 측정을 아직 받지 못했어요. 지금 보이는 건
+          <!-- current.week.monthDay -->12월 20일 자료예요.
+        </p>
+
+        <!-- 첫 화면 문구 (고정) -->
+        <section class="hero-section" aria-labelledby="hero-title">
+          <h1 id="hero-title" class="page-title">
+            AI가 추천한 가족 나들이 장소, <mark class="hl">아기랑 가도 괜찮은지</mark> 미리 굴러가 봅니다.
+          </h1>
+          <p class="page-lead">
+            유모차로 들어갈 수 있는지, 수유실과 기저귀 교환대가 있는지 봅니다. 휠체어·어르신 일행도 볼 수 있어요.
+          </p>
+        </section>
+
+        <!-- 맨 위 물결 도로 장식 (제미나이 안에서 가져옴). 아래 코스 진행에 맞춰 움직임 -->
+        <div id="wave-road" class="wave-road" aria-hidden="true">
+          <svg viewBox="0 0 360 80" preserveAspectRatio="none">
+            <path class="wave-path wave-path--road" d="M0 52 C 45 22, 90 22, 135 46 S 225 72, 270 44 S 340 22, 360 34" />
+            <path class="wave-path--dash" d="M0 52 C 45 22, 90 22, 135 46 S 225 72, 270 44 S 340 22, 360 34" />
+          </svg>
+          <div id="wave-rider" class="wave-rider"></div>
+        </div>
+
+        <!-- 1. 일행 선택: 큰 버튼 3개 가로 배치 (48px 선 그림 SVG) -->
+        <section class="companion-section" aria-labelledby="companion-heading">
+          <h2 id="companion-heading" class="field-label">누구와 함께 가나요?</h2>
+          <div class="companion-group" role="group" aria-label="일행 선택">
+            <button
+              type="button"
+              class="companion-btn"
+              data-companion="baby"
+              aria-pressed="true"
+              aria-label="아기와 함께 선택"
+            >
+              <svg
+                viewBox="0 0 48 48"
+                width="48"
+                height="48"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <!-- 유모차를 미는 사람 -->
+                <circle cx="13" cy="11" r="3.5" />
+                <path d="M13 15.5v12.5l-4 11" />
+                <path d="M13 28l4.5 11" />
+                <path d="M13 19.5l8 2.5" />
+                <!-- 유모차 -->
+                <path d="M21 22h17l-2.5 10h-12z" />
+                <path d="M28 22c0-4.5 3.3-7 7.5-7" />
+                <circle cx="25.5" cy="36.5" r="3.2" />
+                <circle cx="34.5" cy="36.5" r="3.2" />
+              </svg>
+              <span class="companion-btn-label">아기와 함께</span>
+            </button>
+
+            <button
+              type="button"
+              class="companion-btn"
+              data-companion="wheelchair"
+              aria-pressed="false"
+              aria-label="휠체어 선택"
+            >
+              <svg
+                viewBox="0 0 48 48"
+                width="48"
+                height="48"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <!-- 휠체어 이용자 -->
+                <circle cx="20" cy="11" r="3.5" />
+                <path d="M20 15.5v10.5h10.5l3.5 9h3" />
+                <path d="M20 21h8" />
+                <circle cx="19.5" cy="32" r="8" />
+                <circle cx="19.5" cy="32" r="2" />
+                <circle cx="34.5" cy="37" r="2.8" />
+              </svg>
+              <span class="companion-btn-label">휠체어</span>
+            </button>
+
+            <button
+              type="button"
+              class="companion-btn"
+              data-companion="elder"
+              aria-pressed="false"
+              aria-label="어르신 선택"
+            >
+              <svg
+                viewBox="0 0 48 48"
+                width="48"
+                height="48"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <!-- 지팡이를 든 어르신 -->
+                <circle cx="20" cy="11" r="3.6" />
+                <path d="M19.5 15.5c2.2 2.5 2.8 6.5 2 11.5" />
+                <path d="M21.5 27l-5 12" />
+                <path d="M21.5 27l4.5 12" />
+                <path d="M21 19.5l8 3.5" />
+                <!-- 지팡이 -->
+                <path d="M29.5 23c2.4 0 3.5 1.3 3.5 3.2V39" />
+              </svg>
+              <span class="companion-btn-label">어르신</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 2. 질문 칩: 가로 스크롤, 1px 먹색 테두리 알약 -->
+        <section class="question-section" aria-labelledby="question-heading">
+          <h2 id="question-heading" class="field-label">AI에게 물은 질문</h2>
+          <div class="question-scroller" role="group" aria-label="질문 선택">
+            <!-- questions.list -->
+            <button
+              type="button"
+              class="question-chip"
+              data-question-slug="attractions-families-ko"
+              aria-pressed="true"
+              aria-label="가족이 가기 좋은 명소 질문 보기"
+            >
+              가족이 가기 좋은 명소
+            </button>
+            <button
+              type="button"
+              class="question-chip"
+              data-question-slug="zoo-kids-ko"
+              aria-pressed="false"
+              aria-label="아이랑 가기 좋은 동물원 질문 보기"
+            >
+              아이랑 가기 좋은 동물원
+            </button>
+            <button
+              type="button"
+              class="question-chip"
+              data-question-slug="aquarium-kids-ko"
+              aria-pressed="false"
+              aria-label="아쿠아리움 질문 보기"
+            >
+              아쿠아리움
+            </button>
+            <button
+              type="button"
+              class="question-chip"
+              data-question-slug="beach-families-ko"
+              aria-pressed="false"
+              aria-label="가족이 가기 좋은 해변 질문 보기"
+            >
+              가족이 가기 좋은 해변
+            </button>
+            <button
+              type="button"
+              class="question-chip"
+              data-question-slug="rainy-day-indoor-ko"
+              aria-pressed="false"
+              aria-label="비 오는 날 실내 명소 질문 보기"
+            >
+              비 오는 날 실내 명소
+            </button>
+            <button
+              type="button"
+              class="question-chip"
+              data-question-slug="museum-families-ko"
+              aria-pressed="false"
+              aria-label="박물관 질문 보기"
+            >
+              박물관
+            </button>
+            <button
+              type="button"
+              class="question-chip"
+              data-question-slug="restaurant-parents-ko"
+              aria-pressed="false"
+              aria-label="부모님 모시고 가는 식당 질문 보기"
+            >
+              부모님 모시고 가는 식당
+            </button>
+            <button
+              type="button"
+              class="question-chip"
+              data-question-slug="date-spots-ko"
+              aria-pressed="false"
+              aria-label="데이트 명소 질문 보기"
+            >
+              데이트 명소
+            </button>
+          </div>
+        </section>
+
+        <!-- 3. AI 탭: 밑줄 탭 6개 -->
+        <section class="ai-section" aria-label="AI 서비스 선택">
+          <div id="ai-tablist" class="ai-tablist" role="tablist" aria-label="AI 서비스">
+            <!-- models.list -->
+            <button
+              type="button"
+              role="tab"
+              class="ai-tab"
+              data-model-id="anthropic/claude-haiku-5.5"
+              aria-selected="true"
+              aria-controls="road-stage"
+              aria-label="Claude 추천 보기"
+              tabindex="0"
+            >
+              Claude
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="ai-tab"
+              data-model-id="openai/gpt-6-luna"
+              aria-selected="false"
+              aria-controls="road-stage"
+              aria-label="ChatGPT 추천 보기"
+              tabindex="-1"
+            >
+              ChatGPT
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="ai-tab"
+              data-model-id="google/gemini-3-flash"
+              aria-selected="false"
+              aria-controls="road-stage"
+              aria-label="Gemini 추천 보기"
+              tabindex="-1"
+            >
+              Gemini
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="ai-tab"
+              data-model-id="naver/ai-briefing"
+              aria-selected="false"
+              aria-controls="road-stage"
+              aria-label="네이버 AI 브리핑 추천 보기"
+              tabindex="-1"
+            >
+              네이버 AI 브리핑
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="ai-tab"
+              data-model-id="google/ai-overviews"
+              aria-selected="false"
+              aria-controls="road-stage"
+              aria-label="구글 AI 개요 추천 보기"
+              tabindex="-1"
+            >
+              구글 AI 개요
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="ai-tab"
+              data-model-id="naver/ai-tab"
+              aria-selected="false"
+              aria-controls="road-stage"
+              aria-label="네이버 AI탭 추천 보기"
+              tabindex="-1"
+            >
+              네이버 AI탭
+            </button>
+          </div>
+        </section>
+
+        <!-- 현재 선택 코스 제목 + 질문 전체 비교 링크 -->
+        <div class="course-toolbar">
+          <span id="course-toolbar-title" class="course-toolbar-title">
+            <!-- current.text -->가족이 가기 좋은 명소는? · <!-- model.name -->Claude
+          </span>
+          <a
+            id="link-question-compare"
+            class="course-toolbar-link"
+            href="question.html?q=attractions-families-ko"
+          >
+            AI 6곳 전체 표로 보기
+          </a>
+        </div>
+
+        <!-- 판정 기호 안내 (제미나이 안에서 가져옴) -->
+        <p class="legend-strip" aria-label="판정 기호 안내">
+          <span class="verdict-pass">○ 통과</span>
+          <span class="verdict-partial">△ 일부 막힘</span>
+          <span class="verdict-blocked">× 막힘</span>
+          <span class="verdict-unknown">? 모름</span>
+        </p>
+
+        <!-- 오류 상태 2: 느림 (4초 초과 시 표시) -->
+        <!-- state.slow -->
+        <p id="notice-slow" class="notice-banner" role="status" hidden>
+          4초가 넘었어요. 연결이 느린 것 같아요
+        </p>
+
+        <!-- 오류 상태 3: 읽기 실패 -->
+        <!-- state.error -->
+        <section id="state-error" class="state-panel" role="alert" hidden>
+          <p class="state-panel-message">자료를 읽지 못했어요</p>
+          <p class="state-panel-sub">잠시 뒤 다시 시도하거나 다른 질문을 골라 보세요.</p>
+          <button
+            type="button"
+            id="btn-retry-fetch"
+            class="inline-btn"
+            aria-label="자료 다시 불러오기"
+          >
+            다시 시도
+          </button>
+        </section>
+
+        <!-- 오류 상태 1: 빈 결과 -->
+        <!-- state.empty -->
+        <section id="state-empty" class="state-panel" role="status" hidden>
+          <p class="state-panel-message">이 AI 답에서 장소 이름을 찾지 못했어요</p>
+          <p class="state-panel-sub">다른 AI 탭을 누르면 같은 질문의 다른 추천을 볼 수 있어요.</p>
+        </section>
+
+        <!-- 4. 세로 도로 + 원형 이정표 + 일행 캐릭터 + 판정 카드 -->
+        <section id="road-stage" class="road-stage" role="tabpanel" aria-label="추천 장소 길과 이정표">
+          <!-- 폭 14px 아스팔트 도로 (가운데 바탕색 점선) -->
+          <div id="road-track" class="road-track" aria-hidden="true"></div>
+
+          <!-- 도로 위 32px 일행 캐릭터 + 모름 물음표 말풍선 -->
+          <div id="road-rider" class="road-rider" aria-hidden="true">
+            <div id="road-rider-inner" class="road-rider-inner">
+              <!-- 모름(?) 말풍선 SVG -->
+              <svg
+                class="rider-bubble"
+                viewBox="0 0 26 28"
+                width="26"
+                height="28"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 2h18a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6l-3 5-3-5H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"
+                  fill="#FFFFFF"
+                  stroke="#5B5F69"
+                  stroke-width="1.8"
+                />
+                <text
+                  x="13"
+                  y="15"
+                  text-anchor="middle"
+                  fill="#5B5F69"
+                  font-size="12"
+                  font-weight="700"
+                  font-family="Pretendard, sans-serif"
+                >
+                  ?
+                </text>
+              </svg>
+              <!-- 기본 일행 캐릭터 (유모차) -->
+              <svg
+                class="road-rider-svg"
+                viewBox="0 0 32 32"
+                width="24"
+                height="24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="8.5" cy="7.5" r="2.4" />
+                <path d="M8.5 10.5v7.5l-2.5 7.5" />
+                <path d="M8.5 18l3 7.5" />
+                <path d="M8.5 13l5.5 1.5" />
+                <path d="M14 14.5h11.5l-1.5 6.5h-8.5z" />
+                <path d="M18.5 14.5c0-3 2.3-4.5 5-4.5" />
+                <g class="rider-wheel">
+                  <circle cx="17" cy="24.5" r="2.4" />
+                  <line x1="17" y1="22.1" x2="17" y2="26.9" />
+                </g>
+                <g class="rider-wheel">
+                  <circle cx="23.5" cy="24.5" r="2.4" />
+                  <line x1="23.5" y1="22.1" x2="23.5" y2="26.9" />
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 검색엔진용 초기 정적 HTML (예시 데이터 채워짐) -->
+          <ol id="stop-list" class="stop-list">
+            <!-- stops.each -->
+            <li class="stop-item" data-stop-index="0" data-verdict="partial">
+              <div class="stop-milestone-col">
+                <button
+                  type="button"
+                  class="milestone-marker milestone-marker--partial"
+                  aria-label="1번째 정류장 서울숲, 판정 △ 일부 막힘"
+                >
+                  △
+                </button>
+              </div>
+              <article class="stop-card">
+                <h3 class="stop-place-name">
+                  <a href="place.html?place=seoul-forest"><!-- place.name -->서울숲</a>
+                </h3>
+                <p class="stop-verdict">
+                  <span class="verdict-partial"><!-- place.verdict -->△ 일부 막힘</span>
+                  <span class="stop-verdict-note">일부 구간이 어렵다는 기록이 있음</span>
+                </p>
+                <p class="baby-checklist" aria-label="아기 편의시설 확인 목록">
+                  <!-- place.baby -->
+                  <span class="baby-check-item baby-check-item--ok">○ 유모차 대여</span>
+                  <span class="baby-check-item baby-check-item--none">- 수유실 기록 없음</span>
+                  <span class="baby-check-item baby-check-item--none">- 기저귀 교환대 기록 없음</span>
+                  <span class="baby-check-item baby-check-item--none">- 유아 의자 기록 없음</span>
+                  <span class="baby-check-item baby-check-item--none">- 엘리베이터 기록 없음</span>
+                </p>
+                <ul class="stop-reasons">
+                  <!-- place.verdicts.baby.reasons -->
+                  <li>출입 경로: 출입구까지 단차가 없어 휠체어 접근 가능함(데크로드, 숲길 구간 있음)</li>
+                  <li>유모차: 유모차 무료대여 가능함 (방문자센터)</li>
+                </ul>
+                <div class="stop-meta">
+                  <a
+                    href="https://www.genrank.com/ko-kr/e/seoul-forest"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    GenRank.com에서 원문 보기
+                  </a>
+                  <span aria-hidden="true">·</span>
+                  <span><!-- current.week -->2026년 12월 20일 측정</span>
+                </div>
+              </article>
+            </li>
+
+            <li class="stop-item" data-stop-index="1" data-verdict="unknown">
+              <div class="stop-milestone-col">
+                <button
+                  type="button"
+                  class="milestone-marker milestone-marker--unknown"
+                  aria-label="2번째 정류장 흰여울문화마을, 판정 ? 모름"
+                >
+                  ?
+                </button>
+              </div>
+              <article class="stop-card">
+                <h3 class="stop-place-name">
+                  <a href="place.html?place=huinnyeoul"><!-- place.name -->흰여울문화마을</a>
+                </h3>
+                <p class="stop-verdict">
+                  <span class="verdict-unknown"><!-- place.verdict -->? 모름</span>
+                  <span class="stop-verdict-note">무장애 정보에 기록이 없음</span>
+                </p>
+                <p class="baby-checklist" aria-label="아기 편의시설 확인 목록">
+                  <!-- place.baby -->
+                  <span class="baby-check-item baby-check-item--none">- 유모차 대여 기록 없음</span>
+                  <span class="baby-check-item baby-check-item--none">- 수유실 기록 없음</span>
+                  <span class="baby-check-item baby-check-item--none">- 기저귀 교환대 기록 없음</span>
+                  <span class="baby-check-item baby-check-item--none">- 유아 의자 기록 없음</span>
+                  <span class="baby-check-item baby-check-item--none">- 엘리베이터 기록 없음</span>
+                </p>
+                <ul class="stop-reasons">
+                  <!-- place.verdicts.baby.reasons -->
+                  <li>무장애 정보에 이 장소의 기록이 없습니다</li>
+                </ul>
+                <div class="stop-meta">
+                  <a
+                    href="https://www.genrank.com/ko-kr/e/huinnyeoul"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    GenRank.com에서 원문 보기
+                  </a>
+                  <span aria-hidden="true">·</span>
+                  <span><!-- current.week -->2026년 12월 20일 측정</span>
+                </div>
+              </article>
+            </li>
+
+            <li class="stop-item" data-stop-index="2" data-verdict="pass">
+              <div class="stop-milestone-col">
+                <button
+                  type="button"
+                  class="milestone-marker milestone-marker--pass"
+                  aria-label="3번째 정류장 국립중앙박물관, 판정 ○ 통과"
+                >
+                  ○
+                </button>
+              </div>
+              <article class="stop-card">
+                <h3 class="stop-place-name">
+                  <a href="place.html?place=national-museum-of-korea"><!-- place.name -->국립중앙박물관</a>
+                </h3>
+                <p class="stop-verdict">
+                  <span class="verdict-pass"><!-- place.verdict -->○ 통과</span>
+                  <span class="stop-verdict-note">들어가는 길에 걸림이 없다는 기록이 있음</span>
+                </p>
+                <p class="baby-checklist" aria-label="아기 편의시설 확인 목록">
+                  <span class="baby-check-item baby-check-item--ok">○ 유모차 대여</span>
+                  <span class="baby-check-item baby-check-item--ok">○ 수유실</span>
+                  <span class="baby-check-item baby-check-item--ok">○ 기저귀 교환대</span>
+                  <span class="baby-check-item baby-check-item--none">- 유아 의자 기록 없음</span>
+                  <span class="baby-check-item baby-check-item--ok">○ 엘리베이터</span>
+                </p>
+                <ul class="stop-reasons">
+                  <li>출입 경로: 주출입구까지 턱이 없고 경사로가 설치되어 유모차·휠체어 접근 가능함</li>
+                  <li>수유실: 전시관 1층과 어린이박물관 내 수유실 및 기저귀 교환대 있음</li>
+                </ul>
+                <div class="stop-meta">
+                  <a
+                    href="https://www.genrank.com/ko-kr/e/national-museum-of-korea"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    GenRank.com에서 원문 보기
+                  </a>
+                  <span aria-hidden="true">·</span>
+                  <span><!-- current.week -->2026년 12월 20일 측정</span>
+                </div>
+              </article>
+            </li>
+
+            <li class="stop-item" data-stop-index="3" data-verdict="blocked">
+              <div class="stop-milestone-col">
+                <button
+                  type="button"
+                  class="milestone-marker milestone-marker--blocked"
+                  aria-label="4번째 정류장 남산서울타워 산책로 입구, 판정 × 막힘"
+                >
+                  ×
+                </button>
+              </div>
+              <article class="stop-card">
+                <h3 class="stop-place-name">
+                  <a href="place.html?place=namsan-seoul-tower"><!-- place.name -->남산서울타워 산책로 입구</a>
+                </h3>
+                <p class="stop-verdict">
+                  <span class="verdict-blocked"><!-- place.verdict -->× 막힘</span>
+                  <span class="stop-verdict-note">들어가기 어렵다는 기록이 있음</span>
+                </p>
+                <p class="baby-checklist" aria-label="아기 편의시설 확인 목록">
+                  <span class="baby-check-item baby-check-item--none">- 유모차 대여 기록 없음</span>
+                  <span class="baby-check-item baby-check-item--ok">○ 수유실</span>
+                  <span class="baby-check-item baby-check-item--ok">○ 기저귀 교환대</span>
+                  <span class="baby-check-item baby-check-item--none">- 유아 의자 기록 없음</span>
+                  <span class="baby-check-item baby-check-item--ok">○ 엘리베이터</span>
+                </p>
+                <ul class="stop-reasons">
+                  <li>출입 경로: 케이블카 승강장 및 광장 진입 구간에 급경사와 계단이 있어 유모차 단독 진입 어려움</li>
+                  <li>수유실: 전망대 플라자 내 수유실 있음</li>
+                </ul>
+                <div class="stop-meta">
+                  <a
+                    href="https://www.genrank.com/ko-kr/e/namsan-seoul-tower"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    GenRank.com에서 원문 보기
+                  </a>
+                  <span aria-hidden="true">·</span>
+                  <span><!-- current.week -->2026년 12월 20일 측정</span>
+                </div>
+              </article>
+            </li>
+
+            <li class="stop-item" data-stop-index="4" data-verdict="pass">
+              <div class="stop-milestone-col">
+                <button
+                  type="button"
+                  class="milestone-marker milestone-marker--pass"
+                  aria-label="5번째 정류장 서울어린이대공원, 판정 ○ 통과"
+                >
+                  ○
+                </button>
+              </div>
+              <article class="stop-card">
+                <h3 class="stop-place-name">
+                  <a href="place.html?place=seoul-childrens-grand-park"><!-- place.name -->서울어린이대공원</a>
+                </h3>
+                <p class="stop-verdict">
+                  <span class="verdict-pass"><!-- place.verdict -->○ 통과</span>
+                  <span class="stop-verdict-note">들어가는 길에 걸림이 없다는 기록이 있음</span>
+                </p>
+                <p class="baby-checklist" aria-label="아기 편의시설 확인 목록">
+                  <span class="baby-check-item baby-check-item--ok">○ 유모차 대여</span>
+                  <span class="baby-check-item baby-check-item--ok">○ 수유실</span>
+                  <span class="baby-check-item baby-check-item--ok">○ 기저귀 교환대</span>
+                  <span class="baby-check-item baby-check-item--none">- 유아 의자 기록 없음</span>
+                  <span class="baby-check-item baby-check-item--ok">○ 엘리베이터</span>
+                </p>
+                <ul class="stop-reasons">
+                  <li>출입 경로: 정문·후문·구의문 모두 단차 없이 평탄해 유모차와 휠체어 진입 가능함</li>
+                  <li>수유실: 정문 안내센터와 꿈마루 내 수유실·기저귀 교환대 운영</li>
+                </ul>
+                <div class="stop-meta">
+                  <a
+                    href="https://www.genrank.com/ko-kr/e/seoul-childrens-grand-park"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    GenRank.com에서 원문 보기
+                  </a>
+                  <span aria-hidden="true">·</span>
+                  <span><!-- current.week -->2026년 12월 20일 측정</span>
+                </div>
+              </article>
+            </li>
+
+            <li class="stop-item" data-stop-index="5" data-verdict="pass">
+              <div class="stop-milestone-col">
+                <button
+                  type="button"
+                  class="milestone-marker milestone-marker--pass"
+                  aria-label="6번째 정류장 에버랜드, 판정 ○ 통과"
+                >
+                  ○
+                </button>
+              </div>
+              <article class="stop-card">
+                <h3 class="stop-place-name">
+                  <a href="place.html?place=everland"><!-- place.name -->에버랜드</a>
+                </h3>
+                <p class="stop-verdict">
+                  <span class="verdict-pass"><!-- place.verdict -->○ 통과</span>
+                  <span class="stop-verdict-note">들어가는 길에 걸림이 없다는 기록이 있음</span>
+                </p>
+                <p class="baby-checklist" aria-label="아기 편의시설 확인 목록">
+                  <span class="baby-check-item baby-check-item--ok">○ 유모차 대여</span>
+                  <span class="baby-check-item baby-check-item--ok">○ 수유실</span>
+                  <span class="baby-check-item baby-check-item--ok">○ 기저귀 교환대</span>
+                  <span class="baby-check-item baby-check-item--ok">○ 유아 의자</span>
+                  <span class="baby-check-item baby-check-item--ok">○ 엘리베이터</span>
+                </p>
+                <ul class="stop-reasons">
+                  <li>출입 경로: 정문 진입로에 턱이 없고 주요 구역 이동로가 포장되어 있음</li>
+                  <li>영유아 가족: 베이비 서비스 센터에서 유모차 대여 및 수유실·이유식 데우기 가능함</li>
+                </ul>
+                <div class="stop-meta">
+                  <a
+                    href="https://www.genrank.com/ko-kr/e/everland"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    GenRank.com에서 원문 보기
+                  </a>
+                  <span aria-hidden="true">·</span>
+                  <span><!-- current.week -->2026년 12월 20일 측정</span>
+                </div>
+              </article>
+            </li>
+            <!-- /stops.each -->
+          </ol>
+        </section>
+
+        <!-- 5. 길 끝 요약 -->
+        <section id="course-summary" class="course-summary" aria-labelledby="course-summary-text">
+          <p id="course-summary-text" class="course-summary-text">
+            <!-- summary.text -->Claude의 추천 6곳, 아기와 함께
+            <span class="summary-counts">
+              <span class="verdict-pass" aria-label="통과 3곳">○3</span>
+              <span class="verdict-partial" aria-label="일부 막힘 1곳">△1</span>
+              <span class="verdict-blocked" aria-label="막힘 1곳">×1</span>
+              <span class="verdict-unknown" aria-label="모름 1곳">?1</span>
+            </span>
+          </p>
+          <p id="course-summary-sub" class="course-summary-sub">
+            기록이 없는 곳(1곳)은 막힌 게 아니라 아직 무장애 정보에 적히지 않은 곳이에요.
+          </p>
+          <div class="summary-reset-row">
+            <button
+              type="button"
+              id="btn-reset-roll"
+              class="text-action-btn"
+              aria-label="처음부터 다시 굴러가기"
+            >
+              처음부터 다시 굴러가기
+            </button>
+            <button
+              type="button"
+              id="btn-exit-pass-only"
+              class="text-action-btn"
+              aria-label="원래 AI 추천으로 돌아가기"
+              hidden
+            >
+              원래 AI 추천으로 돌아가기
+            </button>
+          </div>
+        </section>
+
+        <!-- 모름인 곳에 물어보기 인라인 패널 (버튼 클릭 시 열림) -->
+        <section id="ask-panel" class="ask-panel" aria-labelledby="ask-panel-heading" hidden>
+          <div class="ask-panel-header">
+            <h2 id="ask-panel-heading" class="section-heading heading-flush">
+              모름인 곳에 물어보기
+            </h2>
+            <button
+              type="button"
+              id="btn-close-ask"
+              class="inline-btn"
+              aria-label="물어보기 안내 닫기"
+            >
+              닫기
+            </button>
+          </div>
+
+          <div class="ask-script-box">
+            <p class="field-label">전화해서 이렇게 물어보세요</p>
+            <p id="ask-script-text" class="ask-script-text">
+              아기랑 유모차로 가려고 하는데 계단 없이 들어갈 수 있나요? 수유실이나 기저귀 교환대가 있나요?
+            </p>
+            <div>
+              <button
+                type="button"
+                id="btn-copy-script"
+                class="inline-btn inline-btn--filled"
+                aria-label="물어볼 문장 복사하기"
+              >
+                문장 복사하기
+              </button>
+              <span id="ask-copy-feedback" class="copy-feedback" role="status" hidden></span>
+            </div>
+          </div>
+
+          <p class="field-label">이 코스에서 기록이 없는 곳</p>
+          <ul id="ask-place-list" class="ask-place-list">
+            <li class="ask-place-item">
+              <a href="place.html?place=huinnyeoul">흰여울문화마을</a>
+              <span class="verdict-unknown">전화번호 기록 없음</span>
+            </li>
+          </ul>
+        </section>
+
+        <!-- 6. 화면 아래 데이터에서 찾은 사실 한 줄 -->
+        <section class="bottom-fact" aria-labelledby="bottom-fact-heading">
+          <h2 id="bottom-fact-heading" class="field-label">데이터에서 찾은 사실</h2>
+          <p class="bottom-fact-number"><!-- fact.headlineNumber -->138개 중 5개</p>
+          <p class="bottom-fact-desc">
+            <!-- fact.sentence -->아이·가족 질문에 AI가 한 답 138개 중 '수유실'을 말한 답은 5개. 그 답들이 부른 191곳 중 수유실 기록이 있는 곳은 46곳.
+          </p>
+          <a class="bottom-fact-link" href="facts.html">근거와 전체 숫자 보기</a>
+        </section>
+      </div>
+    </main>
+
+    <!-- 공통 푸터 -->
+    <footer class="site-footer">
+      <div class="page-shell">
+        <p>
+          출처: GenRank.com (<!-- current.week -->2026년 12월 20일 측정) · 한국관광공사 무장애 여행 정보
+        </p>
+        <div class="site-footer-links">
+          <a href="question.html">질문별 비교</a>
+          <a href="place.html">장소 기록 예시</a>
+          <a href="facts.html">사실과 센 방법</a>
+          <a href="about.html">판정 규칙과 소개</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- 7. 화면 아래 고정 막대: 굴러가기 버튼 -> 길 끝 도착 시 2×2 다음 할 일 -->
+    <div id="sticky-bar" class="sticky-bar" role="region" aria-label="코스 조작 막대">
+      <div class="sticky-bar-inner">
+        <div id="sticky-roll-wrap">
+          <button
+            type="button"
+            id="btn-roll"
+            class="roll-btn"
+            aria-label="선택한 코스를 처음부터 굴러가기"
+          >
+            굴러가기
+          </button>
+          <p id="sticky-status-line" class="sticky-status-line" aria-live="polite"></p>
+        </div>
+
+        <div id="sticky-actions-wrap" hidden>
+          <div class="next-actions-grid" role="group" aria-label="길 끝 도착 후 다음 할 일">
+            <button
+              type="button"
+              id="btn-action-pass-only"
+              class="next-action-btn next-action-btn--primary"
+              aria-label="같은 질문에서 다른 AI가 추천한 통과 장소만 다시 묶기"
+            >
+              통과한 곳만 다시 묶기
+            </button>
+            <button
+              type="button"
+              id="btn-action-ask"
+              class="next-action-btn"
+              aria-label="기록이 없는 모름 장소에 물어볼 전화번호와 문장 보기"
+            >
+              모름인 곳에 물어보기
+            </button>
+            <button
+              type="button"
+              id="btn-action-share"
+              class="next-action-btn"
+              aria-label="이 코스 요약과 주소 공유하기"
+            >
+              이 코스 공유하기
+            </button>
+            <button
+              type="button"
+              id="btn-action-calendar"
+              class="next-action-btn"
+              aria-label="다음 측정일 매주 일요일 달력에 넣기"
+            >
+              다음 측정일(매주 일요일) 달력에 넣기
+            </button>
+          </div>
+          <p id="sticky-feedback" class="sticky-feedback" role="status" hidden></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- window.SITE_DATA (빌드 시 실제 측정 JSON으로 교체) -->
+    <script>
+      window.SITE_DATA = {
+        week: "2026-12-20",
+        nextWeek: "2026-12-27",
+        stale: false,
+        models: [
+          { id: "anthropic/claude-haiku-5.5", name: "Claude" },
+          { id: "openai/gpt-6-luna", name: "ChatGPT" },
+          { id: "google/gemini-3-flash", name: "Gemini" },
+          { id: "naver/ai-briefing", name: "네이버 AI 브리핑" },
+          { id: "google/ai-overviews", name: "구글 AI 개요" },
+          { id: "naver/ai-tab", name: "네이버 AI탭" }
+        ],
+        current: {
+          slug: "attractions-families-ko",
+          text: "가족이 가기 좋은 명소는?",
+          week: "2026-12-20",
+          genrankUrl: "https://www.genrank.com/ko-kr/q/attractions-families-ko",
+          fact: {
+            answers: 6,
+            answersMentioningAccess: 2,
+            historyAnswers: 24,
+            historyMentioningAccess: 10
+          },
+          answers: [
+            {
+              model: "anthropic/claude-haiku-5.5",
+              modelName: "Claude",
+              places: [
+                "seoul-forest",
+                "huinnyeoul",
+                "national-museum-of-korea",
+                "namsan-seoul-tower",
+                "seoul-childrens-grand-park",
+                "everland"
+              ]
+            },
+            {
+              model: "openai/gpt-6-luna",
+              modelName: "ChatGPT",
+              places: [
+                "everland",
+                "seoul-forest",
+                "coex-aquarium",
+                "national-museum-of-korea",
+                "namsan-seoul-tower"
+              ]
+            },
+            {
+              model: "google/gemini-3-flash",
+              modelName: "Gemini",
+              places: [
+                "seoul-childrens-grand-park",
+                "national-museum-of-korea",
+                "seoul-forest",
+                "jeonju-hanok-village",
+                "huinnyeoul"
+              ]
+            },
+            {
+              model: "naver/ai-briefing",
+              modelName: "네이버 AI 브리핑",
+              places: [
+                "seoul-forest",
+                "coex-aquarium",
+                "everland",
+                "seoul-childrens-grand-park"
+              ]
+            },
+            {
+              model: "google/ai-overviews",
+              modelName: "구글 AI 개요",
+              places: [
+                "national-museum-of-korea",
+                "everland",
+                "jeonju-hanok-village",
+                "huinnyeoul"
+              ]
+            },
+            {
+              model: "naver/ai-tab",
+              modelName: "네이버 AI탭",
+              places: [
+                "seoul-childrens-grand-park",
+                "coex-aquarium",
+                "seoul-forest",
+                "namsan-seoul-tower"
+              ]
+            }
+          ],
+          places: {
+            "seoul-forest": {
+              key: "seoul-forest",
+              name: "서울숲",
+              tel: "02-460-2905",
+              genrankUrl: "https://www.genrank.com/ko-kr/e/seoul-forest",
+              baby: [
+                { key: "strollerRent", label: "유모차 대여", ok: true },
+                { key: "lactation", label: "수유실", ok: false },
+                { key: "diaper", label: "기저귀 교환대", ok: false },
+                { key: "babyChair", label: "유아 의자", ok: false },
+                { key: "elevator", label: "엘리베이터", ok: false }
+              ],
+              verdicts: {
+                baby: {
+                  verdict: "partial",
+                  reasons: [
+                    { ok: true, text: "출입 경로: 출입구까지 단차가 없어 휠체어 접근 가능함(데크로드, 숲길 구간 있음)" },
+                    { ok: true, text: "유모차: 유모차 무료대여 가능함 (방문자센터)" }
+                  ]
+                },
+                wheelchair: {
+                  verdict: "partial",
+                  reasons: [
+                    { ok: true, text: "화장실: 장애인 전용 화장실 있음(각 일반화장실마다)" },
+                    { ok: true, text: "출입 경로: 출입구까지 단차가 없으나 일부 흙길·숲길 구간 있음" }
+                  ]
+                },
+                elder: {
+                  verdict: "partial",
+                  reasons: [
+                    { ok: true, text: "휠체어: 휠체어 대여 가능함(방문자센터에서 5대)" },
+                    { ok: true, text: "출입 경로: 평탄한 구간이 많으나 생태숲 일부 경사·흙길 구간 있음" }
+                  ]
+                }
+              }
+            },
+            "huinnyeoul": {
+              key: "huinnyeoul",
+              name: "흰여울문화마을",
+              tel: null,
+              genrankUrl: "https://www.genrank.com/ko-kr/e/huinnyeoul",
+              baby: [],
+              verdicts: {
+                baby: {
+                  verdict: "unknown",
+                  reasons: [{ ok: null, text: "무장애 정보에 이 장소의 기록이 없습니다" }]
+                },
+                wheelchair: {
+                  verdict: "unknown",
+                  reasons: [{ ok: null, text: "무장애 정보에 이 장소의 기록이 없습니다" }]
+                },
+                elder: {
+                  verdict: "unknown",
+                  reasons: [{ ok: null, text: "무장애 정보에 이 장소의 기록이 없습니다" }]
+                }
+              }
+            },
+            "national-museum-of-korea": {
+              key: "national-museum-of-korea",
+              name: "국립중앙박물관",
+              tel: "02-2077-9000",
+              genrankUrl: "https://www.genrank.com/ko-kr/e/national-museum-of-korea",
+              baby: [
+                { key: "strollerRent", label: "유모차 대여", ok: true },
+                { key: "lactation", label: "수유실", ok: true },
+                { key: "diaper", label: "기저귀 교환대", ok: true },
+                { key: "babyChair", label: "유아 의자", ok: false },
+                { key: "elevator", label: "엘리베이터", ok: true }
+              ],
+              verdicts: {
+                baby: {
+                  verdict: "pass",
+                  reasons: [
+                    { ok: true, text: "출입 경로: 주출입구까지 턱이 없고 경사로가 설치되어 유모차·휠체어 접근 가능함" },
+                    { ok: true, text: "수유실: 전시관 1층과 어린이박물관 내 수유실 및 기저귀 교환대 있음" }
+                  ]
+                },
+                wheelchair: {
+                  verdict: "pass",
+                  reasons: [
+                    { ok: true, text: "엘리베이터: 전 층 연결 엘리베이터 및 장애인 화장실 있음" },
+                    { ok: true, text: "휠체어: 안내데스크에서 무료 대여 가능함" }
+                  ]
+                },
+                elder: {
+                  verdict: "pass",
+                  reasons: [
+                    { ok: true, text: "출입 경로: 실내외 주요 동선에 에스컬레이터·엘리베이터 및 쉼터 의자 있음" },
+                    { ok: true, text: "휠체어: 안내데스크 무료 대여 가능함" }
+                  ]
+                }
+              }
+            },
+            "namsan-seoul-tower": {
+              key: "namsan-seoul-tower",
+              name: "남산서울타워 산책로 입구",
+              tel: "02-3455-9277",
+              genrankUrl: "https://www.genrank.com/ko-kr/e/namsan-seoul-tower",
+              baby: [
+                { key: "strollerRent", label: "유모차 대여", ok: false },
+                { key: "lactation", label: "수유실", ok: true },
+                { key: "diaper", label: "기저귀 교환대", ok: true },
+                { key: "babyChair", label: "유아 의자", ok: false },
+                { key: "elevator", label: "엘리베이터", ok: true }
+              ],
+              verdicts: {
+                baby: {
+                  verdict: "blocked",
+                  reasons: [
+                    { ok: false, text: "출입 경로: 케이블카 승강장 및 광장 진입 구간에 급경사와 계단이 있어 유모차 단독 진입 어려움" },
+                    { ok: true, text: "수유실: 전망대 플라자 내 수유실 있음" }
+                  ]
+                },
+                wheelchair: {
+                  verdict: "blocked",
+                  reasons: [
+                    { ok: false, text: "출입 경로: 광장 진입 구간 경사가 급해 동반 보조 없이 접근 어려움" }
+                  ]
+                },
+                elder: {
+                  verdict: "blocked",
+                  reasons: [
+                    { ok: false, text: "출입 경로: 순환버스 하차 후 전망대 광장까지 긴 오르막 경사 구간 있음" }
+                  ]
+                }
+              }
+            },
+            "seoul-childrens-grand-park": {
+              key: "seoul-childrens-grand-park",
+              name: "서울어린이대공원",
+              tel: "02-450-9311",
+              genrankUrl: "https://www.genrank.com/ko-kr/e/seoul-childrens-grand-park",
+              baby: [
+                { key: "strollerRent", label: "유모차 대여", ok: true },
+                { key: "lactation", label: "수유실", ok: true },
+                { key: "diaper", label: "기저귀 교환대", ok: true },
+                { key: "babyChair", label: "유아 의자", ok: false },
+                { key: "elevator", label: "엘리베이터", ok: true }
+              ],
+              verdicts: {
+                baby: {
+                  verdict: "pass",
+                  reasons: [
+                    { ok: true, text: "출입 경로: 정문·후문·구의문 모두 단차 없이 평탄해 유모차와 휠체어 진입 가능함" },
+                    { ok: true, text: "수유실: 정문 안내센터와 꿈마루 내 수유실·기저귀 교환대 운영" }
+                  ]
+                },
+                wheelchair: {
+                  verdict: "pass",
+                  reasons: [
+                    { ok: true, text: "출입 경로: 주요 보행로가 아스팔트 평지이며 장애인 화장실이 구역별로 설치됨" }
+                  ]
+                },
+                elder: {
+                  verdict: "pass",
+                  reasons: [
+                    { ok: true, text: "휠체어: 정문·후문 고객안내센터에서 무료 대여 가능함" }
+                  ]
+                }
+              }
+            },
+            "everland": {
+              key: "everland",
+              name: "에버랜드",
+              tel: "031-320-5000",
+              genrankUrl: "https://www.genrank.com/ko-kr/e/everland",
+              baby: [
+                { key: "strollerRent", label: "유모차 대여", ok: true },
+                { key: "lactation", label: "수유실", ok: true },
+                { key: "diaper", label: "기저귀 교환대", ok: true },
+                { key: "babyChair", label: "유아 의자", ok: true },
+                { key: "elevator", label: "엘리베이터", ok: true }
+              ],
+              verdicts: {
+                baby: {
+                  verdict: "pass",
+                  reasons: [
+                    { ok: true, text: "출입 경로: 정문 진입로에 턱이 없고 주요 구역 이동로가 포장되어 있음" },
+                    { ok: true, text: "영유아 가족: 베이비 서비스 센터에서 유모차 대여 및 수유실·이유식 데우기 가능함" }
+                  ]
+                },
+                wheelchair: {
+                  verdict: "partial",
+                  reasons: [
+                    { ok: true, text: "출입 경로: 경사로와 리프트가 있으나 구역 간 언덕 경사가 있어 동반 이동 권장" }
+                  ]
+                },
+                elder: {
+                  verdict: "partial",
+                  reasons: [
+                    { ok: true, text: "휠체어: 정문 대여소에서 대여 가능하나 구간 경사로 장거리 보행 시 피로할 수 있음" }
+                  ]
+                }
+              }
+            },
+            "coex-aquarium": {
+              key: "coex-aquarium",
+              name: "코엑스 아쿠아리움",
+              tel: "02-700-7200",
+              genrankUrl: "https://www.genrank.com/ko-kr/e/coex-aquarium",
+              baby: [
+                { key: "strollerRent", label: "유모차 대여", ok: false },
+                { key: "lactation", label: "수유실", ok: true },
+                { key: "diaper", label: "기저귀 교환대", ok: true },
+                { key: "babyChair", label: "유아 의자", ok: false },
+                { key: "elevator", label: "엘리베이터", ok: true }
+              ],
+              verdicts: {
+                baby: {
+                  verdict: "pass",
+                  reasons: [
+                    { ok: true, text: "출입 경로: 실내 전 구간이 경사로와 평지로 연결되어 유모차 관람 가능함" },
+                    { ok: true, text: "수유실: 관람 동선 내 수유실 및 코엑스몰 공용 수유실 이용 가능함" }
+                  ]
+                },
+                wheelchair: {
+                  verdict: "pass",
+                  reasons: [
+                    { ok: true, text: "출입 경로: 실내 단차 없음, 주차장에서 엘리베이터로 바로 연결됨" }
+                  ]
+                },
+                elder: {
+                  verdict: "pass",
+                  reasons: [
+                    { ok: true, text: "출입 경로: 실내 평탄 동선으로 날씨 영향 없이 이동 가능함" }
+                  ]
+                }
+              }
+            },
+            "jeonju-hanok-village": {
+              key: "jeonju-hanok-village",
+              name: "전주한옥마을",
+              tel: "063-282-1330",
+              genrankUrl: "https://www.genrank.com/ko-kr/e/jeonju-hanok-village",
+              baby: [
+                { key: "strollerRent", label: "유모차 대여", ok: true },
+                { key: "lactation", label: "수유실", ok: true },
+                { key: "diaper", label: "기저귀 교환대", ok: true },
+                { key: "babyChair", label: "유아 의자", ok: false },
+                { key: "elevator", label: "엘리베이터", ok: false }
+              ],
+              verdicts: {
+                baby: {
+                  verdict: "partial",
+                  reasons: [
+                    { ok: true, text: "출입 경로: 태조로 중심 길은 평탄하나 골목과 일부 한옥 문턱에 단차가 있음" },
+                    { ok: true, text: "수유실: 경기전 인근 관광안내소 수유실 이용 가능함" }
+                  ]
+                },
+                wheelchair: {
+                  verdict: "partial",
+                  reasons: [
+                    { ok: true, text: "출입 경로: 큰 길은 이동 가능하나 전통 건물 내부 진입에 문턱 있음" }
+                  ]
+                },
+                elder: {
+                  verdict: "partial",
+                  reasons: [
+                    { ok: true, text: "출입 경로: 평지 위주이나 주말 인파가 많고 휴식 공간이 분산되어 있음" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      };
+    </script>
+    <script src="game.js" defer></script>
+    <script src="wave.js" defer></script>
+  </body>
+</html>
