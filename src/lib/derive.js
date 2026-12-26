@@ -1,8 +1,8 @@
 // 원자료 → 사이트 자료. 순수 함수라 테스트하기 쉽습니다.
 import { normalize } from './match.js';
 import { mentionsMobility, mobilityWords } from './extract.js';
-import { babyChecks } from './judge.js';
-import { isAreaName } from './places.js';
+import { babyChecks, cleanDetail } from './judge.js';
+import { isAreaName, isForeignPlace } from './places.js';
 
 export const GENRANK = 'https://www.genrank.com';
 export const questionUrl = (slug) => `${GENRANK}/ko-kr/q/${slug}`;
@@ -17,7 +17,7 @@ function addDays(isoDate, days) {
   return d.toISOString().slice(0, 10);
 }
 
-export function buildSite({ questions, models, results, list, details, checks = [], aliases = {}, deps }) {
+export function buildSite({ questions, models, results, list, details, checks = [], aliases = {}, reviewed = {}, deps }) {
   const { buildIndex, matchOne, judge, PARTIES, isDomesticQuestion } = deps;
   const qText = new Map(questions.map((q) => [q.slug, q.text]));
   const modelName = new Map(models.map((m) => [m.model_id, m.name]));
@@ -36,16 +36,29 @@ export function buildSite({ questions, models, results, list, details, checks = 
   const panel = new Set(models.map((m) => m.model_id));
   if (panel.size) for (const weeks of bySlug.values()) for (const w of weeks) w.res = w.res.filter((x) => panel.has(x.m));
 
+  // 코스에서 뺄 이름: 지역 이름, 해외 장소, 장소가 아닌 이름
+  const drop = new Set([...(reviewed.foreign || []), ...(reviewed.notPlace || [])]);
+  const isPlaceName = (name) => !isAreaName(name) && !isForeignPlace(name) && !drop.has(name);
+  const blocked = reviewed.blocked || {};
+  // 음식점 기록은 맛집·카페 질문에서 나온 이름에만 씁니다. 쇼핑 거리 "압구정"에 밀양 식당 기록이 붙는 일을 막습니다.
+  const FOOD_Q = /dining|cafes|restaurants/;
+  const foodNames = new Set();
+  for (const [slug, weeks] of bySlug) if (FOOD_Q.test(slug)) for (const w of weeks) for (const x of w.res) for (const e of x.ents) foodNames.add(e[0]);
+
   const places = {};
   const needDetail = new Set();
   const matchCache = new Map();
   const ensurePlace = (name, slug, id) => {
     const key = placeKey(slug, id, name);
     if (places[key]) return key;
-    if (!matchCache.has(name)) matchCache.set(name, matchOne(name, index, list, aliases));
+    if (!matchCache.has(name)) {
+      let found = blocked[name] ? { contentid: null, how: 'blocked' } : matchOne(name, index, list, aliases);
+      if (found.contentid && rowById.get(found.contentid)?.[1] === '39' && !foodNames.has(name)) found = { contentid: null, how: 'none' };
+      matchCache.set(name, found);
+    }
     const m = matchCache.get(name);
     const row = m.contentid ? rowById.get(m.contentid) : null;
-    const detail = m.contentid ? details[m.contentid] : null;
+    const detail = m.contentid ? cleanDetail(details[m.contentid]) : null;
     if (m.contentid && !detail) needDetail.add(m.contentid);
     const verdicts = {};
     const d = detail && Object.keys(detail).length ? detail : null;
@@ -69,7 +82,7 @@ export function buildSite({ questions, models, results, list, details, checks = 
     const latest = weeks.at(-1);
     if (latest.week !== latestWeek) continue; // 지난주에 멈춘 질문은 화면에 내지 않습니다
     const answers = latest.res
-      .map((x) => ({ ...x, ents: x.ents.filter(([name]) => !isAreaName(name)) })) // 도시·도 이름은 장소가 아님
+      .map((x) => ({ ...x, ents: x.ents.filter(([name]) => isPlaceName(name)) }))
       .filter((x) => x.st === 'ok' && x.ents.length > 0) // 장소를 하나도 부르지 않은 답은 코스로 쓸 수 없습니다
       .map((x) => {
         const keys = x.ents

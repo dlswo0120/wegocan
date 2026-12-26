@@ -53,14 +53,6 @@
     }
   };
 
-  var BABY_DEFAULT_CHECKS = [
-    { key: 'strollerRent', label: '유모차 대여' },
-    { key: 'lactation', label: '수유실' },
-    { key: 'diaper', label: '기저귀 교환대' },
-    { key: 'babyChair', label: '유아 의자' },
-    { key: 'elevator', label: '엘리베이터' }
-  ];
-
   var SVG_NS = 'http://www.w3.org/2000/svg';
 
   /* ---------- 유틸리티 ---------- */
@@ -203,44 +195,28 @@
         ta.style.left = '-9999px';
         document.body.appendChild(ta);
         ta.select();
-        document.execCommand('copy');
+        var ok = document.execCommand('copy');
         document.body.removeChild(ta);
-        resolve();
+        if (ok) resolve();
+        else reject(new Error('copy failed'));
       } catch (err) {
         reject(err);
       }
     });
   }
 
-  function downloadNextSundayIcs(nextWeekIso) {
-    var cleanDate = (nextWeekIso || '2026-12-27').replace(/-/g, '');
-    var stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-    var lines = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//CanWeGoTogether//GenRank//KO',
-      'CALSCALE:GREGORIAN',
-      'BEGIN:VEVENT',
-      'UID:can-we-go-weekly-' + cleanDate + '@genrank.com',
-      'DTSTAMP:' + stamp,
-      'DTSTART;VALUE=DATE:' + cleanDate,
-      'RRULE:FREQ=WEEKLY;BYDAY=SU',
-      'SUMMARY:우리 같이 갈 수 있나요? 주간 측정 확인',
-      'DESCRIPTION:매주 일요일 GenRank.com 새 측정과 한국관광공사 무장애 여행 정보 대조 결과를 확인합니다.',
-      'END:VEVENT',
-      'END:VCALENDAR'
-    ];
-    var blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = 'can-we-go-weekly-' + cleanDate + '.ics';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () {
-      URL.revokeObjectURL(url);
-    }, 1000);
+  /* 무장애 정보에는 전화번호가 거의 없어서, 번호를 찾을 수 있는 지도 검색으로 이어 줌 */
+  function mapUrl(name) {
+    return 'https://map.naver.com/p/search/' + encodeURIComponent(name);
+  }
+
+  function mapLink(name, className, text) {
+    var a = el('a', className, text);
+    a.href = mapUrl(name);
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.setAttribute('aria-label', name + ' 네이버 지도에서 전화번호 찾기(새 창)');
+    return a;
   }
 
   function hasRecordOf(place) {
@@ -416,8 +392,10 @@
             var p = placesMap[key];
             if (!p) return;
             var rec = getVerdictRecord(p, state.companion);
-            if (rec.verdict === 'pass') {
+            /* "광안리"와 "광안리 해수욕장"처럼 이름만 다른 같은 곳은 한 번만 */
+            if (rec.verdict === 'pass' && !(p.cid && seen['cid:' + p.cid])) {
               seen[key] = true;
+              if (p.cid) seen['cid:' + p.cid] = true;
               passed.push(p);
             }
           });
@@ -623,7 +601,7 @@
           telLink.setAttribute('aria-label', p.name + ' 전화번호 ' + p.tel);
           li.appendChild(telLink);
         } else {
-          li.appendChild(el('span', 'verdict-unknown', '전화번호 기록 없음'));
+          li.appendChild(mapLink(p.name, '', '네이버 지도에서 찾기'));
         }
         askPlaceList.appendChild(li);
       });
@@ -646,6 +624,7 @@
     }
 
     function syncUrl() {
+      if (pendingView) return; /* 공유 링크의 질문을 불러오는 동안에는 주소를 그대로 둠 */
       if (window.history && typeof window.history.replaceState === 'function') {
         try { window.history.replaceState(null, '', stateUrl()); } catch (e) { /* 무시 */ }
       }
@@ -660,7 +639,7 @@
         tel.setAttribute('aria-label', place.name + '에 전화하기 ' + place.tel);
         p.appendChild(tel);
       } else {
-        p.appendChild(el('span', 'stop-ask-none', '전화번호 기록 없음'));
+        p.appendChild(mapLink(place.name, 'stop-ask-tel', '네이버 지도에서 전화번호 찾기'));
       }
       var btn = el('button', 'stop-ask-copy', '물어볼 문장 복사');
       btn.type = 'button';
@@ -692,13 +671,14 @@
       if (v === 'unknown') {
         return unknownNote(p) + (p.tel ? ', 전화 ' + p.tel : ', 가기 전에 확인');
       }
-      if (state.companion === 'baby' && Array.isArray(p.baby)) {
+      /* 일부 막힘·막힘은 시설보다 왜 막히는지를 먼저 */
+      if (v === 'pass' && state.companion === 'baby' && Array.isArray(p.baby)) {
         var ok = p.baby.filter(function (c) { return c.ok; }).map(function (c) { return c.label; });
         if (ok.length) return ok.join('·') + ' 있음';
       }
       var rec = getVerdictRecord(p, state.companion);
       var r = rec.reasons && rec.reasons[0];
-      return r ? shortText(r.text.replace(/^[^:]+:\s*/, ''), 30) : '';
+      return r ? shortText(r.text.replace(/^[^:]+:\s*/, ''), v === 'pass' ? 30 : 60) : '';
     }
 
     function buildShareText(places) {
@@ -782,6 +762,7 @@
       if (askPanel) {
         askPanel.hidden = true;
       }
+      if (askCopyFeedback) askCopyFeedback.hidden = true;
 
       /* 일행 버튼 상태 동기화 */
       companionButtons.forEach(function (btn) {
@@ -808,14 +789,15 @@
       aiTabs.forEach(function (tab) {
         var has = Boolean(answered[tab.getAttribute('data-model-id')]);
         tab.disabled = !has;
-        tab.title = has ? '' : '이번 주 이 질문에는 답이 없어요';
+        tab.title = has ? '' : '이번 주 이 질문에는 국내 장소 추천이 없어요';
       });
 
       /* AI 탭 상태 동기화 */
       aiTabs.forEach(function (tab) {
         var active = !state.passOnlyMode && tab.getAttribute('data-model-id') === state.modelId;
         tab.setAttribute('aria-selected', active ? 'true' : 'false');
-        tab.setAttribute('tabindex', active ? '0' : '-1');
+        /* 통과한 곳만 묶었을 때도 키보드로 탭에 들어갈 수 있게 고른 AI에 0을 둠 */
+        tab.setAttribute('tabindex', tab.getAttribute('data-model-id') === state.modelId ? '0' : '-1');
       });
 
       if (questionCompareLink && currentSlug) {
@@ -914,6 +896,7 @@
               item.ok ? '○ ' + item.label : '- ' + item.label + ' 기록 없음'
             );
             checkP.appendChild(span);
+            checkP.appendChild(document.createTextNode(' '));
           });
           card.appendChild(checkP);
         }
@@ -922,7 +905,7 @@
         if (hasRecord) {
           var reasonList = el('ul', 'stop-reasons');
           rec.reasons.slice(0, 3).forEach(function (r) {
-            reasonList.appendChild(el('li', '', r.text));
+            reasonList.appendChild(el('li', '', shortText(r.text, 90)));
           });
           card.appendChild(reasonList);
         }
@@ -1189,8 +1172,19 @@
       }
     }
 
+    var loadToken = 0;
+
+    /* 질문을 불러오는 중에 일행·AI를 바꾸면 지금 보이는 코스를 기준으로 함 */
+    function cancelLoad() {
+      loadToken++;
+      pendingView = null;
+      if (slowNotice) slowNotice.hidden = true;
+    }
+
     function loadQuestion(slug) {
       if (!slug) return;
+      /* 질문을 빠르게 바꾸면 늦게 온 예전 답이 화면을 덮지 않게 번호를 매김 */
+      var token = ++loadToken;
       if (questionCache[slug]) {
         state.current = questionCache[slug];
         state.passOnlyMode = false;
@@ -1206,6 +1200,7 @@
       if (slowNotice) slowNotice.hidden = true;
 
       var slowTimer = setTimeout(function () {
+        if (token !== loadToken) return;
         if (slowNotice) {
           slowNotice.textContent = '4초가 넘었어요. 연결이 느린 것 같아요';
           slowNotice.hidden = false;
@@ -1215,26 +1210,43 @@
 
       fetch('/data/q/' + encodeURIComponent(slug) + '.json')
         .then(function (res) {
-          if (!res.ok) throw new Error('HTTP ' + res.status);
+          if (!res.ok) {
+            var err = new Error('HTTP ' + res.status);
+            err.status = res.status;
+            throw err;
+          }
           return res.json();
         })
         .then(function (data) {
           clearTimeout(slowTimer);
-          if (slowNotice) slowNotice.hidden = true;
           var nextCurrent = data && data.current ? data.current : data;
           if (!nextCurrent || !nextCurrent.answers) {
             throw new Error('Invalid question payload');
           }
           questionCache[slug] = nextCurrent;
+          if (token !== loadToken) return;
+          if (slowNotice) slowNotice.hidden = true;
           state.current = nextCurrent;
           state.passOnlyMode = false;
           renderCourse();
           applyPendingView();
           announce(nextCurrent.text + ' 코스를 불러왔습니다.');
         })
-        .catch(function () {
+        .catch(function (err) {
           clearTimeout(slowTimer);
+          if (token !== loadToken) return;
           if (slowNotice) slowNotice.hidden = true;
+          if (err && err.status === 404) {
+            /* 지난주에 공유한 링크처럼 이번 주에 없는 질문: 막다른 화면 대신 지금 코스를 보여 줌 */
+            pendingView = null;
+            renderCourse();
+            if (slowNotice) {
+              slowNotice.textContent = '그 질문은 이번 주 측정에 없어요. 대신 「' + state.current.text + '」 코스를 보여 드려요.';
+              slowNotice.hidden = false;
+            }
+            announce('그 질문은 이번 주 측정에 없습니다.');
+            return;
+          }
           if (roadStage) roadStage.hidden = true;
           if (emptyPanel) emptyPanel.hidden = true;
           if (summarySection) summarySection.hidden = true;
@@ -1251,6 +1263,7 @@
         var nextComp = btn.getAttribute('data-companion');
         if (!COMPANION_META[nextComp] || nextComp === state.companion) return;
         state.companion = nextComp;
+        cancelLoad();
         renderCourse();
         announce(COMPANION_META[nextComp].label + ' 기준으로 판정을 다시 표시했습니다.');
       });
@@ -1260,6 +1273,7 @@
       btn.addEventListener('click', function () {
         var slug = btn.getAttribute('data-question-slug');
         if (!slug) return;
+        pendingView = null;
         loadQuestion(slug);
       });
     });
@@ -1269,6 +1283,7 @@
         var nextModel = tab.getAttribute('data-model-id');
         if (!nextModel) return;
         state.modelId = nextModel;
+        cancelLoad();
         state.passOnlyMode = false;
         renderCourse();
         announce(getModelName(nextModel) + ' 추천 장소로 바꿨습니다.');
@@ -1277,10 +1292,12 @@
       tab.addEventListener('keydown', function (ev) {
         if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
         ev.preventDefault();
-        var nextIdx =
-          ev.key === 'ArrowRight'
-            ? (idx + 1) % aiTabs.length
-            : (idx - 1 + aiTabs.length) % aiTabs.length;
+        var step = ev.key === 'ArrowRight' ? 1 : -1;
+        var nextIdx = idx;
+        /* 답이 없는 AI(꺼진 탭)는 건너뜀 */
+        do {
+          nextIdx = (nextIdx + step + aiTabs.length) % aiTabs.length;
+        } while (aiTabs[nextIdx].disabled && nextIdx !== idx);
         aiTabs[nextIdx].focus();
         aiTabs[nextIdx].click();
       });
@@ -1374,6 +1391,11 @@
             askCopyFeedback.hidden = false;
           }
           announce('물어볼 문장을 복사했습니다.');
+        }).catch(function () {
+          if (askCopyFeedback) {
+            askCopyFeedback.textContent = '복사하지 못했어요. 문장을 길게 눌러 복사해 주세요.';
+            askCopyFeedback.hidden = false;
+          }
         });
       });
     }
@@ -1385,7 +1407,7 @@
         var shareText = buildShareText(places);
 
         if (navigator.share) {
-          /* 주소를 글 안에 넣음: 앱에 따라 url 칸을 버리는 경우가 있어서 */
+          /* 주소는 url 칸에 넣어 카카오톡에서 링크 카드가 뜨게 함 (2026-12-26 아이폰 SE3 확인) */
           navigator
             .share({
               title: '우리 같이 갈 수 있나요?',
@@ -1404,19 +1426,29 @@
             stickyFeedback.hidden = false;
           }
           announce('코스 요약과 주소를 복사했습니다.');
+        }).catch(function () {
+          if (stickyFeedback) {
+            stickyFeedback.textContent = '복사하지 못했어요. 주소창의 주소를 복사해 주세요.';
+            stickyFeedback.hidden = false;
+          }
         });
       });
     }
 
     if (btnAddCalendar) {
       btnAddCalendar.addEventListener('click', function () {
-        downloadNextSundayIcs(siteData.nextWeek);
+        /* 빌드할 때 만든 달력 파일을 엶. 아이폰이나 카카오톡 안에서는 임시 파일 내려받기가 막힐 수 있어서 */
+        var a = document.createElement('a');
+        a.href = '/genrank-weekly.ics';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
         if (stickyFeedback) {
           stickyFeedback.textContent =
-            '매주 일요일(' + formatMonthDay(siteData.nextWeek) + '부터) 달력 파일을 내려받았어요.';
+            '매주 일요일(' + formatMonthDay(siteData.nextWeek) + '부터) 달력 파일을 열었어요.';
           stickyFeedback.hidden = false;
         }
-        announce('다음 측정일 달력 파일을 내려받았습니다.');
+        announce('다음 측정일 달력 파일을 열었습니다.');
       });
     }
 
@@ -1462,122 +1494,7 @@
   }
 
   /* ==========================================================================
-     2. 질문 페이지 (question.html): 질문 전환 및 비교표 갱신
-     ========================================================================== */
-  function initQuestionPage() {
-    var tableBody = document.getElementById('question-table-body');
-    if (!tableBody || !window.SITE_DATA) return;
-
-    var siteData = window.SITE_DATA;
-    var titleEl = document.getElementById('question-page-title');
-    var metaEl = document.getElementById('question-page-meta');
-    var chips = document.querySelectorAll('[data-question-slug]');
-    var liveRegion = document.getElementById('question-live-region');
-    var errorPanel = document.getElementById('state-error');
-    var slowNotice = document.getElementById('notice-slow');
-
-    function renderTable(current) {
-      if (!current || !current.places) return;
-      if (titleEl) titleEl.textContent = current.text;
-      if (metaEl) {
-        metaEl.textContent =
-          formatKoreanDate(current.week || siteData.week) +
-          ' 측정 · AI ' +
-          (current.answers ? current.answers.length : 0) +
-          '곳 추천 비교';
-      }
-
-      chips.forEach(function (chip) {
-        var active = chip.getAttribute('data-question-slug') === current.slug;
-        chip.setAttribute('aria-pressed', active ? 'true' : 'false');
-      });
-
-      /* 장소별 추천 AI 목록 집계 */
-      var byPlace = {};
-      var order = [];
-      (current.answers || []).forEach(function (ans) {
-        (ans.places || []).forEach(function (key) {
-          if (!current.places[key]) return;
-          if (!byPlace[key]) {
-            byPlace[key] = [];
-            order.push(key);
-          }
-          byPlace[key].push(ans.modelName || ans.model);
-        });
-      });
-
-      clearChildren(tableBody);
-
-      order.forEach(function (key) {
-        var place = current.places[key];
-        var tr = document.createElement('tr');
-
-        var tdName = document.createElement('td');
-        var a = el('a', 'table-place-link', place.name);
-        a.href = '/p/' + encodeURIComponent(place.key) + '/';
-        tdName.appendChild(a);
-        tdName.appendChild(el('span', 'table-ai-list', byPlace[key].join(' · ')));
-        tr.appendChild(tdName);
-
-        ['baby', 'wheelchair', 'elder'].forEach(function (comp) {
-          var rec = getVerdictRecord(place, comp);
-          var meta = VERDICT_META[rec.verdict];
-          var td = el('td', 'verdict-col ' + meta.className, meta.symbol + ' ' + meta.label);
-          tr.appendChild(td);
-        });
-
-        tableBody.appendChild(tr);
-      });
-
-      if (liveRegion) {
-        liveRegion.textContent = current.text + ' 비교표에 장소 ' + order.length + '곳을 표시했습니다.';
-      }
-    }
-
-    function fetchQuestion(slug) {
-      if (slug === siteData.current.slug) {
-        if (errorPanel) errorPanel.hidden = true;
-        renderTable(siteData.current);
-        return;
-      }
-      if (slowNotice) slowNotice.hidden = true;
-      var slowTimer = setTimeout(function () {
-        if (slowNotice) slowNotice.hidden = false;
-      }, 4000);
-
-      fetch('/data/q/' + encodeURIComponent(slug) + '.json')
-        .then(function (res) {
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          return res.json();
-        })
-        .then(function (data) {
-          clearTimeout(slowTimer);
-          if (slowNotice) slowNotice.hidden = true;
-          if (errorPanel) errorPanel.hidden = true;
-          renderTable(data && data.current ? data.current : data);
-        })
-        .catch(function () {
-          clearTimeout(slowTimer);
-          if (slowNotice) slowNotice.hidden = true;
-          if (errorPanel) errorPanel.hidden = false;
-        });
-    }
-
-    chips.forEach(function (chip) {
-      chip.addEventListener('click', function () {
-        fetchQuestion(chip.getAttribute('data-question-slug'));
-      });
-    });
-
-    var params = new URLSearchParams(window.location.search);
-    var qSlug = params.get('q');
-    if (qSlug) {
-      fetchQuestion(qSlug);
-    }
-  }
-
-  /* ==========================================================================
-     3. 장소 페이지 (place.html): 쿼리 파라미터로 장소 데이터 표시 & 문장 복사
+     2. 장소 페이지: 물어볼 문장 복사
      ========================================================================== */
   function initPlacePage() {
     var placeRoot = document.getElementById('place-app');
@@ -1588,96 +1505,15 @@
     if (copyBtn) {
       copyBtn.addEventListener('click', function () {
         copyToClipboard(COMPANION_META.baby.inquiry).then(function () {
+          return '복사했어요';
+        }, function () {
+          return '복사하지 못했어요. 문장을 길게 눌러 복사해 주세요.';
+        }).then(function (msg) {
           if (copyFeedback) {
-            copyFeedback.textContent = '복사했어요';
+            copyFeedback.textContent = msg;
             copyFeedback.hidden = false;
           }
         });
-      });
-    }
-
-    if (!window.SITE_DATA || !window.SITE_DATA.current || !window.SITE_DATA.current.places) {
-      return;
-    }
-
-    var params = new URLSearchParams(window.location.search);
-    var key = params.get('place');
-    var place = key && window.SITE_DATA.current.places[key];
-    if (!place) return;
-
-    var titleEl = document.getElementById('place-title');
-    if (titleEl) titleEl.textContent = place.name;
-    document.title = place.name + ' — 우리 같이 갈 수 있나요?';
-
-    var telEl = document.getElementById('place-tel');
-    if (telEl) {
-      clearChildren(telEl);
-      if (place.tel) {
-        var telA = el('a', '', place.tel);
-        telA.href = 'tel:' + place.tel.replace(/[^0-9+]/g, '');
-        telEl.appendChild(telA);
-      } else {
-        telEl.textContent = '전화번호 기록 없음';
-      }
-    }
-
-    var genrankLink = document.getElementById('place-genrank-link');
-    if (genrankLink && place.genrankUrl) {
-      genrankLink.href = safeUrl(place.genrankUrl);
-    }
-
-    /* 일행별 판정 갱신 */
-    ['baby', 'wheelchair', 'elder'].forEach(function (comp) {
-      var valEl = document.getElementById('place-verdict-' + comp);
-      var reasonEl = document.getElementById('place-reason-' + comp);
-      var rec = getVerdictRecord(place, comp);
-      var meta = VERDICT_META[rec.verdict];
-      if (valEl) {
-        valEl.className = 'verdict-row-value ' + meta.className;
-        valEl.textContent = meta.symbol + ' ' + meta.label;
-      }
-      if (reasonEl) {
-        reasonEl.textContent = rec.reasons.map(function (r) { return r.text; }).join(' / ');
-      }
-    });
-
-    /* 아기 체크리스트 갱신 */
-    var checklistEl = document.getElementById('place-baby-checklist');
-    if (checklistEl) {
-      clearChildren(checklistEl);
-      getBabyChecklist(place).forEach(function (item) {
-        checklistEl.appendChild(
-          el(
-            'span',
-            'baby-check-item ' + (item.ok ? 'baby-check-item--ok' : 'baby-check-item--none'),
-            item.ok ? '○ ' + item.label : '- ' + item.label + ' 기록 없음'
-          )
-        );
-      });
-    }
-
-    /* 무장애 8개 항목 기록 갱신 (place.records가 있을 때) */
-    if (place.records) {
-      [
-        'accessRoute',
-        'stroller',
-        'lactation',
-        'infantFamily',
-        'restroom',
-        'elevator',
-        'parking',
-        'wheelchairRent'
-      ].forEach(function (field) {
-        var dd = document.getElementById('record-' + field);
-        if (!dd) return;
-        var val = place.records[field];
-        if (val) {
-          dd.textContent = val;
-          dd.classList.remove('record-desc--empty');
-        } else {
-          dd.textContent = '무장애 정보에 기록이 없습니다';
-          dd.classList.add('record-desc--empty');
-        }
       });
     }
   }
@@ -1685,7 +1521,6 @@
   /* 초기화 */
   document.addEventListener('DOMContentLoaded', function () {
     initCoursePage();
-    initQuestionPage();
     initPlacePage();
   });
 })();

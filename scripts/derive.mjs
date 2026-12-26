@@ -22,8 +22,15 @@ if (existsSync(detailDir)) {
 const checks = readJson('data/human/checks.json', []);
 const aliases = Object.fromEntries(Object.entries(readJson('data/human/aliases.json', {})).filter(([k]) => !k.startsWith('_')));
 
-const site = buildSite({ questions, models, results, list, details, checks, aliases, deps: { buildIndex, matchOne, judge, PARTIES, isDomesticQuestion } });
+const reviewed = readJson('data/reviewed/places.json', {});
+const site = buildSite({ questions, models, results, list, details, checks, aliases, reviewed, deps: { buildIndex, matchOne, judge, PARTIES, isDomesticQuestion } });
 mkdirSync('data/derived', { recursive: true });
 writeFileSync('data/derived/site.json', JSON.stringify(site));
 writeFileSync('data/derived/need-detail.json', JSON.stringify(site.needDetail));
+// 다른 컴퓨터에서 같은 결과를 다시 만들 수 있게, 쓴 원자료를 파일 하나로 묶어 둡니다(저장소에는 올리지 않음).
+writeFileSync('data/derived/raw-bundle.json', JSON.stringify({ questions, results, details }));
+// 이름이 새로 맞춰진 장소는 사람이 한 번 보고 data/reviewed/matches.json에 넣습니다.
+const known = new Set(readJson('data/reviewed/matches.json', []));
+const fresh = Object.values(site.places).filter((p) => p.match.contentid && !known.has(`${p.name} => ${p.match.title}`));
+if (fresh.length) console.log(`확인할 새 이름 ${fresh.length}개: ${fresh.map((p) => `${p.name} => ${p.match.title} (${(p.addr || '').split(' ').slice(0, 2).join(' ')})`).join(', ')}`);
 console.log(`질문 ${site.questions.length}개, 장소 ${Object.keys(site.places).length}곳, 무장애 기록 있는 곳 ${site.stats.withDetail}곳, 상세가 더 필요한 곳 ${site.needDetail.length}곳`);

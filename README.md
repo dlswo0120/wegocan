@@ -15,13 +15,14 @@ Node.js 20 이상이 필요합니다.
 
 ```bash
 npm install          # 공유 그림을 만드는 @resvg/resvg-js, Pretendard 글꼴
-npm test             # 판정·이름 맞추기·페이지 검사
+npm test             # 판정·이름 맞추기·자료·만들어진 사이트 전체 검사
 npm run derive       # data/raw → data/derived/site.json
 npm run build        # data/derived → dist/ (정적 사이트)
 npm run serve        # http://localhost:4173
+python3 tests/browser/regression.py   # 화면 검사 (pip install playwright)
 ```
 
-받은 자료가 `data/raw`에 들어 있어 키 없이도 빌드됩니다. 새로 받을 때만 키가 필요합니다.
+받은 원자료는 GenRank.com 약관에 따라 저장소에 올리지 않습니다. 처음에는 키를 넣고 자료를 받은 뒤 빌드합니다. 테스트는 자료 없이도 돌아갑니다(만들어진 사이트 검사는 건너뜁니다).
 
 ```bash
 cp .env.example .env # GENRANK_API_KEY, DATA_GO_KR_SERVICE_KEY 입력 (.env는 저장소에 올라가지 않습니다)
@@ -62,8 +63,9 @@ AI 답 원문은 저장하지 않습니다. 장소 이름, 순위, 접근성 단
 | 주 고객을 아기와 함께 가는 가족으로 정함 | Claude: 수유실·기저귀 교환대 등 체크리스트로 구현 |
 | GenRank.com·공공데이터포털 API 키 발급, 자기 PC에서 데이터 받기 실행 | Claude: 데이터 받기·이름 맞추기·판정·빌드 코드 |
 | 디자인 두 안(제미나이, AI Studio)을 같은 화면에서 비교해 AI Studio 안을 뼈대로 고름. 제미나이 안의 판정 기호 안내 줄을 가져오고, 형광펜 강조를 넣자고 정함. 물결 도로가 있는 안을 고름: "대중이 처음 보는 화면인데, 흥미를 돋구는 화면은 2번" | AI Studio·제미나이: 디자인 시안 / Claude: 두 안 비교 화면, 합치기, 빌드에 옮기기 |
+| 유모차 대여 기록만 있는 곳은 '통과'로 두기로 정함. 전체 점검을 지시함 | Claude: 해외 장소, 이름만 같은 다른 가게의 기록, 잘못 읽은 판정을 찾아 고침 |
 | 아이폰 SE3에서 공유하기를 직접 써 보고, 결과 화면이 맨 아래에서 열리는 문제를 찾음 | Claude: 요약을 위로 올려 고침 |
-| | Claude: 자동 테스트 작성과 실행, 휴대폰 크기 5종 화면 점검 |
+| | Claude: 자동 테스트 작성과 실행([테스트 케이스](docs/test-cases.md)), 화면 크기 7종 점검 |
 
 아직 하지 않은 일: 실기기 확인의 나머지 항목(docs/device.md), 장소 직접 확인(data/human/checks.json). 하면 이 표에 옮깁니다.
 

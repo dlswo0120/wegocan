@@ -7,6 +7,23 @@ export const SKIP_CATEGORIES = ['places-travel-countries', 'places-cities', 'pla
 // 해외 여행지를 묻는 질문은 국내 무장애 정보와 대조할 수 없어 뺍니다.
 export const FOREIGN_QUESTION = /세계|해외|외국|유럽|아시아|전 세계|글로벌|나라/;
 
+// 질문 글에는 "국내"라는 말이 없고, AI 답이 대부분 해외 장소인 질문. 국내 무장애 정보와 대조할 수 없어 뺍니다.
+// (2026-12-26 점검: 몰디브·후쿠오카·마추픽추 같은 답이 국내 나들이 질문에 섞여 있었음)
+export const FOREIGN_SLUGS = new Set([
+  'travel-best-general', // 요즘 뜨는 여행지
+  'landmarks-must-see-travelers-ko', // 여행자가 꼭 봐야 할 랜드마크
+  'islands-relaxing-getaway-ko', // 휴양하기 가장 좋은 섬
+  'islands-visit-ko', // 여행하기 가장 좋은 섬
+  'national-parks-wildlife-ko', // 야생동물을 보기 좋은 국립공원
+  'travel-unesco-best-general-2', // 유네스코 자연유산
+  'live-music-venues-ko', // 라이브 음악 공연장
+]);
+// 해외 장소로 볼 수 있는 이름. 나라 이름은 앞에 붙은 것도("베트남 다낭"), 도시·섬 이름은 그것만 있을 때("발리") 뺍니다.
+const COUNTRY = '베트남|일본|중국|대만|태국|필리핀|말레이시아|인도네시아|싱가포르|몽골|카자흐스탄|인도|네팔|튀르키예|터키|이탈리아|프랑스|스페인|포르투갈|영국|독일|스위스|오스트리아|체코|헝가리|그리스|핀란드|노르웨이|스웨덴|아이슬란드|크로아티아|이집트|모로코|미국|캐나다|멕시코|브라질|페루|아르헨티나|호주|뉴질랜드';
+const FOREIGN_CITY = '도쿄|오사카|교토|후쿠오카|삿포로|나고야|오키나와|미야자키|니가타|요나고|아사히카와|다카야마|나라현|다낭|나트랑|푸꾸옥|하노이|호이안|방콕|푸켓|푸껫|치앙마이|파타야|발리|세부|보라카이|팔라완|코타키나발루|괌|사이판|하와이|홍콩|마카오|상하이|베이징|칭다오|충칭|광저우|웨이하이|옌타이|타이베이|타이중|가오슝|파리|런던|로마|밀라노|바르셀로나|프라하|부다페스트|뉴욕|시드니|몰디브|산토리니';
+const FOREIGN_RE = new RegExp(`^((${COUNTRY})(\\s.*)?|${FOREIGN_CITY})$`);
+export const isForeignPlace = (name) => FOREIGN_RE.test(String(name || '').trim());
+
 // API의 질문 목록에서 이 서비스가 쓸 질문을 고릅니다.
 // 해외 질문, 나라·도시·동네 질문, 브랜드·프랜차이즈 질문(지점을 특정할 수 없음)은 뺍니다.
 export function pickQuestions(list) {
@@ -15,7 +32,7 @@ export function pickQuestions(list) {
   for (const q of list) {
     if (q.status !== 'active' || seen.has(q.slug)) continue;
     seen.add(q.slug);
-    if (!isUsableText(q.text)) continue;
+    if (!isUsableText(q.text) || FOREIGN_SLUGS.has(q.slug)) continue;
     out.push({ slug: q.slug, text: q.text, weeks_measured: q.weeks_measured, first_measured_week: q.first_measured_week });
   }
   return out;
@@ -38,7 +55,7 @@ export function isUsableText(text) {
 
 export function isDomesticQuestion(r) {
   if (!r) return false;
-  if (!isUsableText(r.q)) return false;
+  if (!isUsableText(r.q) || FOREIGN_SLUGS.has(r.slug)) return false;
   if ((r.cats || []).some((c) => SKIP_CATEGORIES.includes(c))) return false;
   return true;
 }
@@ -88,5 +105,7 @@ const AREA_NAMES = `서울 부산 대구 인천 광주 대전 울산 세종 경�
 const AREA_RE = new RegExp(`^(${AREA_NAMES.join('|')})(특별시|광역시|특별자치시|특별자치도|시|군|도)?$`);
 
 export function isAreaName(name) {
-  return AREA_RE.test(String(name || '').replace(/\s+/g, ''));
+  // "용인", "강원도 원주", "강원도 (삼척)", "경북 영양군", "한림읍"처럼 지역 이름만 이어진 것
+  const words = String(name || '').split(/[\s()]+/).filter(Boolean);
+  return words.length > 0 && words.every((w) => AREA_RE.test(w) || /^[가-힣]{2}(읍|면)$/.test(w));
 }

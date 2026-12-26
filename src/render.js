@@ -174,7 +174,7 @@ function qSubset(q, site) {
   const places = {};
   for (const k of keys) {
     const p = site.places[k];
-    places[k] = { key: p.key, name: p.name, genrankUrl: p.genrankUrl, tel: p.tel, verdicts: p.verdicts, baby: p.baby };
+    places[k] = { key: p.key, name: p.name, genrankUrl: p.genrankUrl, tel: p.tel, verdicts: p.verdicts, baby: p.baby, cid: p.match.contentid };
   }
   return { slug: q.slug, text: q.text, week: q.week, genrankUrl: q.genrankUrl, fact: q.fact, answers: q.answers.map(({ snippets, ...a }) => a), places };
 }
@@ -202,10 +202,12 @@ function babyFact(site) {
 // ---------- 첫 화면 ----------
 
 // 모름인 곳: 길 끝까지 가지 않아도 그 자리에서 물어볼 수 있게 (static/game.js buildAskLine과 같은 모양)
+const mapUrl = (name) => `https://map.naver.com/p/search/${encodeURIComponent(name)}`;
+const short = (t, n) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 export function askLine(place) {
   const tel = place.tel
     ? `<a class="stop-ask-tel" href="tel:${esc(place.tel.replace(/[^0-9+]/g, ''))}" aria-label="${esc(place.name)}에 전화하기 ${esc(place.tel)}">${esc(place.tel)}</a>`
-    : '<span class="stop-ask-none">전화번호 기록 없음</span>';
+    : `<a class="stop-ask-tel" href="${esc(mapUrl(place.name))}" target="_blank" rel="noopener noreferrer" aria-label="${esc(place.name)} 네이버 지도에서 전화번호 찾기(새 창)">네이버 지도에서 전화번호 찾기</a>`;
   return `<p class="stop-ask"><span class="stop-ask-label">가기 전에 물어보기</span>${tel}<button type="button" class="stop-ask-copy" data-ask-copy>물어볼 문장 복사</button></p>`;
 }
 
@@ -227,7 +229,7 @@ function stopItem(place, i, party, week) {
                   ${babyItems(place.baby)}
                 </p>` : ''}
                 ${hasRecord ? `<ul class="stop-reasons">
-                  ${j.reasons.slice(0, 3).map((r) => `<li>${esc(r.text)}</li>`).join('\n                  ')}
+                  ${j.reasons.slice(0, 3).map((r) => `<li>${esc(short(r.text, 90))}</li>`).join('\n                  ')}
                 </ul>` : ''}
                 ${v === 'unknown' ? askLine(place) : ''}
                 ${weekMeta(week, place.genrankUrl || GENRANK_HOME)}
@@ -330,7 +332,7 @@ function renderQuestion(q, site, ctx) {
           <span class="verdict-unknown">? 모름</span>
         </p>
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table compare-table">
             <thead>
               <tr><th scope="col">장소 · 추천한 AI</th><th scope="col">아기</th><th scope="col">휠체어</th><th scope="col">어르신</th></tr>
             </thead>
@@ -409,7 +411,7 @@ function renderPlace(p, site, ctx) {
         <p class="field-label">장소 무장애 기록</p>
         <h1 id="place-title" class="page-title">${esc(p.name)}</h1>
         ${p.addr ? `<p class="page-lead">${esc(p.addr)}</p>` : ''}
-        <p class="page-lead">${p.tel ? `전화번호: <a href="tel:${esc(p.tel.replace(/[^0-9+]/g, ''))}">${esc(p.tel)}</a> · ` : ''}<a href="${esc(p.genrankUrl || GENRANK_HOME)}" target="_blank" rel="noopener noreferrer">GenRank.com에서 원문 보기</a> · ${esc(weekLabel(site.week))}</p>
+        <p class="page-lead">${p.tel ? `전화번호: <a href="tel:${esc(p.tel.replace(/[^0-9+]/g, ''))}">${esc(p.tel)}</a> · ` : ''}<a href="${esc(mapUrl(p.name))}" target="_blank" rel="noopener noreferrer">네이버 지도에서 찾기</a> · <a href="${esc(p.genrankUrl || GENRANK_HOME)}" target="_blank" rel="noopener noreferrer">GenRank.com에서 원문 보기</a> · ${esc(weekLabel(site.week))}</p>
       </section>
       ${matchNote ? `<p class="place-note">${matchNote}</p>` : ''}
 
@@ -487,8 +489,8 @@ function renderFacts(site, ctx) {
     proof: '<a href="/about/">판정 규칙</a>',
   });
   facts.push({
-    number: `${n(s.historyAnswers)}개 중 ${n(w['휠체어'] || 0)}번`,
-    title: `AI 답 ${n(s.historyAnswers)}개에서 “휠체어”라는 말이 나온 횟수입니다.`,
+    number: `${n(s.historyAnswers)}개 중 ${n(w['휠체어'] || 0)}개`,
+    title: `AI 답 ${n(s.historyAnswers)}개 중 “휠체어”라는 말을 한 번이라도 한 답의 수입니다.`,
     body: `휠체어·유모차·경사로·장애인·엘리베이터·수유실 같은 말을 한 번이라도 꺼낸 답은 ${n(s.historyMentioningAccess)}개(${pct(s.historyMentioningAccess, s.historyAnswers)}%)입니다.`,
     proof: top.map((x) => `<a href="/q/${esc(x.slug)}/">${esc(shortQuestion(x.text))}</a> ${x.n}개`).join(' · '),
   });
@@ -543,7 +545,7 @@ function renderFacts(site, ctx) {
         <h2 id="method-heading" class="section-heading">센 방법</h2>
         <ol class="rule-list">
           <li>매주 일요일 GenRank.com이 한국어 질문을 AI 6곳에 묻고 저장한 답 원문을 API로 받습니다.</li>
-          <li>답마다 GenRank.com이 뽑아 둔 장소 이름을 순서대로 가져옵니다. “용인”, “제주도”처럼 도시·도 이름만 있는 것은 장소가 아니라서 뺍니다. 한 코스에는 앞에서부터 최대 ${MAX_STOPS}곳을 놓습니다.</li>
+          <li>답마다 GenRank.com이 뽑아 둔 장소 이름을 순서대로 가져옵니다. “용인”, “제주도”처럼 지역 이름만 있는 것, 해외 장소, 예약 앱처럼 장소가 아닌 이름은 뺍니다. “광안리”와 “광안리 해수욕장”처럼 이름이 다르면 따로 셉니다. 한 코스에는 앞에서부터 최대 ${MAX_STOPS}곳을 놓습니다.</li>
           <li>장소 이름이 한국관광공사 무장애 여행 정보의 이름과 확실히 같을 때만 그 기록을 씁니다. 같은 이름이 여러 지역에 있으면 쓰지 않습니다.</li>
           <li>답 원문에 휠체어·유모차·경사로·장애인·엘리베이터·수유실 같은 말이 있는지 찾습니다. “접근성”(교통 접근성), “편의시설”, “경사”처럼 다른 뜻으로 더 자주 쓰이는 말은 세지 않습니다.</li>
           <li>무장애 정보에 기록이 없거나, 기록이 있어도 들어갈 수 있는지 알 수 없는 곳은 막힘으로 치지 않고 ‘? 모름’으로 둡니다.</li>
@@ -552,7 +554,7 @@ function renderFacts(site, ctx) {
   return shell({
     meta: {
       title: '데이터에서 찾은 사실 | 우리 같이 갈 수 있나요?',
-      description: `${b ? `아이·가족 질문 AI 답 ${b.number}만 '수유실'을 말했습니다. ` : ''}AI 답 ${n(s.historyAnswers)}개 중 "휠체어"는 ${n(w['휠체어'] || 0)}번. ${weekLabel(site.week)}.`,
+      description: `${b ? `아이·가족 질문 AI 답 ${b.number}만 '수유실'을 말했습니다. ` : ''}AI 답 ${n(s.historyAnswers)}개 중 "휠체어"를 말한 답은 ${n(w['휠체어'] || 0)}개. ${weekLabel(site.week)}.`,
       path: '/facts/', ogImage: '/og/facts.png',
     },
     site, ctx, active: 'facts', main,
@@ -623,6 +625,16 @@ function renderAbout(site, ctx) {
   });
 }
 
+// 매주 일요일 측정일 달력 파일. 휴대폰에서 열면 달력에 넣을 수 있습니다.
+export function weeklyIcs(site, ctx) {
+  const day = String(site.nextWeek || '').replace(/-/g, '');
+  const stamp = String(ctx.builtAt || '').replace(/[-:]/g, '').replace(/\.\d+/, '');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//wegocan//weekly//KO', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+    `UID:weekly-${day}@wegocan.vercel.app`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${day}`, 'RRULE:FREQ=WEEKLY;BYDAY=SU',
+    'SUMMARY:우리 같이 갈 수 있나요? 새 측정 확인', `DESCRIPTION:매주 일요일 GenRank.com의 새 측정이 나옵니다.`,
+    `URL:${ctx.origin}/`, 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+}
+
 export function renderSite(site, ctx) {
   const files = {};
   files['index.html'] = renderIndex(site, ctx);
@@ -640,6 +652,7 @@ export function renderSite(site, ctx) {
     main: `      <section class="hero-section"><h1 class="page-title">찾는 페이지가 없어요</h1><p class="page-lead">주소가 바뀌었거나, 이번 주 AI 답에서 빠진 장소일 수 있어요.</p></section>
       <p><a class="inline-btn" href="/">코스 굴러가기로 가기</a></p>`,
   });
+  files['genrank-weekly.ics'] = weeklyIcs(site, ctx);
   files['data/meta.json'] = JSON.stringify({ week: site.week, nextWeek: site.nextWeek, builtAt: ctx.builtAt });
   files['robots.txt'] = `User-agent: *\nAllow: /\nSitemap: ${ctx.origin}/sitemap.xml\n`;
   const urls = Object.keys(files).filter((f) => f.endsWith('index.html')).map((f) => `${ctx.origin}/${f.replace(/index\.html$/, '')}`);
