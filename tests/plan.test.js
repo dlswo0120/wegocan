@@ -131,6 +131,16 @@ test('F13 달력: 수유마다 20분 전 알림, 한국 시각, 한 줄 75바이
     assert.ok(t.includes('DTSTART:20261231T010000Z'), '10:00 한국 = 01:00 UTC');
   }
 });
+test('F15 달력: 다른 장소의 일정은 번호가 다르고, 같은 코스를 다시 넣으면 번호가 같다', { skip }, () => {
+  const ids = (t) => { const L = t.replace(/\r\n /g, '').split('\r\n'); return L.flatMap((l, i) => (l.startsWith('UID:') ? [[l, L.slice(i + 2, i + 5).join('|')]] : [])); };
+  for (const r of regions) {
+    const seen = new Map();
+    for (const raw of [{}, { gap: 120 }, { gap: 240, hours: 8 }, { no: r.places.slice(0, 1).map((p) => p.k) }, { no: r.places.slice(0, 3).map((p) => p.k) }]) {
+      for (const [uid, what] of ids(icsPlan(makePlan(r.places, raw), r.name, '2026-12-28'))) { if (seen.has(uid)) assert.equal(seen.get(uid), what, r.name); seen.set(uid, what); }
+    }
+    const p = makePlan(r.places, {}); assert.deepEqual(ids(icsPlan(p, r.name, '2026-12-28')), ids(icsPlan(p, r.name, '2026-12-28', '20270101T000000Z')));
+  }
+});
 test('F14 공유 글: 코스의 시각·장소·수유가 모두 있고 출처와 한계를 밝힌다', { skip }, () => {
   for (const r of regions) { const plan = makePlan(r.places, {}); const t = briefing(plan, r.name, weekLabel(site.week)); for (const s of plan.stops) assert.ok(t.includes(`${hm(s.arrive)}~${hm(s.leave)} ${s.p.n}`)); for (const f of plan.feeds) assert.ok(t.includes(`${hm(f.at)} 수유`)); assert.match(t, /출처: GenRank\.com/); assert.match(t, /어림/); assert.doesNotMatch(t, /(\S+) \1(?![가-힣0-9])/, '같은 말 두 번'); assert.match(t, /쉬는 날/); }
 });

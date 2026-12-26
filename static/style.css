@@ -118,8 +118,10 @@ a {
   text-decoration-thickness: 1px;
 }
 
+@media (hover: hover) {
 a:hover {
   text-decoration-thickness: 2px;
+}
 }
 
 button {
@@ -205,8 +207,10 @@ button:disabled {
   border-bottom: 2px solid transparent;
 }
 
+@media (hover: hover) {
 .site-nav a:hover {
   color: var(--ink);
+}
 }
 
 .site-nav a[aria-current="page"] {
@@ -311,9 +315,11 @@ button:disabled {
   white-space: nowrap;
 }
 
+@media (hover: hover) {
 .inline-btn:hover {
   background-color: var(--ink);
   color: var(--paper);
+}
 }
 
 .inline-btn--filled {
@@ -321,8 +327,10 @@ button:disabled {
   color: var(--paper);
 }
 
+@media (hover: hover) {
 .inline-btn--filled:hover {
   opacity: 0.9;
+}
 }
 
 /* 일행 선택: 큰 버튼 3개 가로 배치 (48px 선 그림 아이콘 + 이름) */
@@ -446,8 +454,10 @@ button:disabled {
   transition: color 140ms ease, border-color 140ms ease;
 }
 
+@media (hover: hover) {
 .ai-tab:hover {
   color: var(--ink);
+}
 }
 
 .ai-tab[aria-selected="true"] {
@@ -747,8 +757,10 @@ button:disabled {
   text-decoration: none;
 }
 
+@media (hover: hover) {
 .stop-place-name a:hover {
   text-decoration: underline;
+}
 }
 
 .stop-verdict {
@@ -838,8 +850,10 @@ button:disabled {
   color: var(--ink-muted);
 }
 
+@media (hover: hover) {
 .stop-meta a:hover {
   color: var(--ink);
+}
 }
 
 /* 길 끝 요약 */
@@ -1044,9 +1058,11 @@ button:disabled {
   transition: background-color 140ms ease, color 140ms ease;
 }
 
+@media (hover: hover) {
 .next-action-btn:hover {
   background-color: var(--ink);
   color: var(--paper);
+}
 }
 
 .next-action-btn--primary {
@@ -1054,8 +1070,10 @@ button:disabled {
   color: var(--paper);
 }
 
+@media (hover: hover) {
 .next-action-btn--primary:hover {
   opacity: 0.9;
+}
 }
 
 .sticky-feedback {
@@ -1146,8 +1164,10 @@ button:disabled {
   margin-bottom: 2px;
 }
 
+@media (hover: hover) {
 .table-place-link:hover {
   text-decoration: underline;
+}
 }
 
 .table-ai-list {
@@ -1496,8 +1516,10 @@ mark.hl {
   border: 2px solid var(--ink);
 }
 
+@media (hover: hover) {
 .roll-btn:hover {
   background-color: #FFD633;
+}
 }
 
 /* 고른 일행 버튼 아래 형광펜 한 줄 */
@@ -1595,9 +1617,11 @@ mark.hl {
   font-weight: 700;
 }
 
+@media (hover: hover) {
 .stop-ask-copy:hover {
   background-color: var(--ink);
   color: var(--paper);
+}
 }
 
 /* 비교표: 휴대폰에서도 일행 3칸이 옆으로 밀지 않고 다 보이게 */
@@ -1652,8 +1676,12 @@ mark.hl {
 
 .baby-entry strong { display: block; font-size: var(--text-body); }
 .baby-entry span { font-size: var(--text-small); color: var(--ink-muted); }
+@media (hover: hover) {
 .baby-entry:hover { background-color: var(--marker); }
+}
+@media (hover: hover) {
 .baby-entry:hover span { color: var(--ink); }
+}
 
 .inline-btn--marker {
   margin: 4px 0 12px;
@@ -1669,10 +1697,12 @@ mark.hl {
 
 .plan-field input,
 .plan-field select {
-  display: block;
+  display: flex; /* 아이폰: block이면 시각 글자가 칸 위쪽에 붙음 */
+  align-items: center;
   width: 100%;
   min-width: 0;
   height: 48px;
+  line-height: 46px;
   margin: 0;
   padding: 0 12px;
   border: 1px solid var(--ink);
@@ -1686,7 +1716,7 @@ mark.hl {
   appearance: none;
 }
 
-.plan-field input::-webkit-date-and-time-value { text-align: left; }
+.plan-field input::-webkit-date-and-time-value { margin: 0; text-align: left; line-height: 46px; }
 
 .plan-field select {
   padding-right: 36px;
@@ -1830,6 +1860,8 @@ mark.hl {
 .region-list li { border-bottom: 1px solid var(--line); }
 .region-list a { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 14px 0; text-decoration: none; }
 .region-list strong { font-size: var(--text-place); }
+@media (hover: hover) {
 .region-list a:hover strong { text-decoration: underline; }
+}
 .region-count { font-size: var(--text-small); font-weight: 700; color: var(--pass); align-self: center; }
 .region-sample { grid-column: 1 / -1; font-size: var(--text-small); color: var(--ink-muted); }

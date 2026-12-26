@@ -82,6 +82,10 @@ test('P12 달력 파일이 다음 측정일(일요일)부터 시작한다', { sk
   assert.equal(new Date(Date.UTC(+d[1], d[2] - 1, +d[3])).getUTCDay(), 0);
   assert.ok(t.split('\r\n').every((l) => Buffer.byteLength(l) <= 75), '한 줄 75바이트 제한');
 });
+test('P14 마우스가 없는 화면에서는 누른 뒤 색이 남지 않는다', { skip }, () => {
+  const css = readFileSync(join(OUT, 'style.css'), 'utf8').replace(/@media \(hover: hover\) \{\s*[^{}]*\{[^{}]*\}\s*\}/g, '');
+  assert.doesNotMatch(css, /:hover/);
+});
 test('P13 첫 화면 질문의 추천에 해외 장소가 없다', { skip }, () => {
   assert.doesNotMatch(html['/q/attractions-families-ko/'], /도쿄|오사카|다낭|코타키나발루/);
 });

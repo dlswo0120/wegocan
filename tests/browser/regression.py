@@ -249,6 +249,11 @@ async def main():
         await st.evaluate('0'); c7 = await b.new_context(viewport={'width': 375, 'height': 667}); st = watch(await c7.new_page()); await st.clock.set_fixed_time('2027-06-01T00:00:00+09:00'); await st.goto(B + '/baby/seoul/')
         tc('B40', '수유 코스도 갱신이 늦으면 지난 자료라고 알리고, 평소에는 알리지 않음', not h0 and not h1 and await st.is_visible('#baby-stale') and '아직 받지 못했어요' in await st.inner_text('#baby-stale'), (h0, h1))
 
+        await z.goto(B + '/baby/seoul/'); before = await names(); y0 = await z.evaluate('scrollY')
+        await z.check('[name=gap][value="120"]', force=True); await z.wait_for_timeout(80); s1 = await z.inner_text('#plan-result .page-lead'); await z.fill('[name=at]', '11:00'); await z.fill('[name=last]', '10:30'); await z.locator('[name=last]').blur(); await z.wait_for_timeout(80); s2 = await z.inner_text('#plan-result .page-lead')
+        await z.locator('[data-swap]').first.click(); await z.wait_for_timeout(80); s3 = await z.inner_text('#plan-result .page-lead')
+        tc('B41', '버튼을 안 눌러도 고른 조건이 바로 반영되고, 장소를 바꿔도 조건이 유지됨', '2시간 간격' in s1 and '11:00부터' in s2 and '10:30, 2시간 간격' in s2 and '10:30, 2시간 간격' in s3 and await z.input_value('[name=at]') == '11:00', (s1, s2, s3))
+
         # ---- 키보드·동작 줄이기·접근성
         k = watch(await ctx.new_page()); await k.goto(B + '/'); await k.focus('.ai-tab[aria-selected=true]'); a1 = await T(k); await k.keyboard.press('ArrowRight'); a2 = await T(k)
         tc('B24', 'AI 탭을 방향키로 바꿈', a1 != a2 and await k.evaluate("document.activeElement.getAttribute('aria-selected')") == 'true')

@@ -194,9 +194,14 @@ export function icsPlan(plan, regionName, date, stamp = '20260101T000000Z') {
     if (alarm) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(title)}`, 'TRIGGER:-PT20M', 'END:VALARM');
     L.push('END:VEVENT');
   };
-  const id = date.replace(/-/g, '');
-  plan.stops.forEach((s) => add(`stop-${id}-${s.arrive}`, s.arrive, s.leave, s.p.n, `수유 시간 코스 (${regionName})`, false));
-  plan.feeds.forEach((f) => add(`feed-${id}-${f.at}`, f.at, f.at + FEED_MIN, f.ok ? `수유: ${f.name}` : `수유: ${f.name} (수유실 기록 없음)`, f.ok ? place(f) : '수유실 기록이 없는 곳이에요. 가까운 수유실을 미리 찾아 주세요.', true));
+  // 일정 번호는 장소까지 넣어 만듭니다. 시각만 쓰면 다른 코스를 넣을 때 달력이 먼저 넣은 장소를 그대로 둡니다(아이폰 SE3에서 확인).
+  const id = (kind, k, a, b) => {
+    let h = 5381;
+    for (const ch of `${kind}|${k}|${a}|${b}`) h = (h * 33 + ch.codePointAt(0)) >>> 0;
+    return `${kind}-${date.replace(/-/g, '')}-${a}-${b}-${h.toString(36)}`;
+  };
+  plan.stops.forEach((s) => add(id('stop', s.p.k, s.arrive, s.leave), s.arrive, s.leave, s.p.n, `수유 시간 코스 (${regionName})`, false));
+  plan.feeds.forEach((f) => add(id('feed', f.k, f.at, f.at + FEED_MIN), f.at, f.at + FEED_MIN, f.ok ? `수유: ${f.name}` : `수유: ${f.name} (수유실 기록 없음)`, f.ok ? place(f) : '수유실 기록이 없는 곳이에요. 가까운 수유실을 미리 찾아 주세요.', true));
   L.push('END:VCALENDAR', '');
   // 한 줄은 75바이트까지라 긴 줄은 접습니다.
   const enc = new TextEncoder();
