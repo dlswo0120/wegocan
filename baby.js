@@ -34,12 +34,14 @@ function draw({ push = false, focus = false } = {}) {
   $('#plan-share').hidden = !plan.stops.length;
   if (push) history.replaceState(null, '', `${location.pathname}?${toQuery(input)}`);
   calendarLink();
-  if (focus) {
-    live.textContent = headline(plan);
-    const t = $('#plan-title');
-    t.focus({ preventScroll: true });
-    t.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  }
+  if (focus) goResult();
+}
+
+function goResult() {
+  live.textContent = headline(plan);
+  const t = $('#plan-title');
+  t.focus({ preventScroll: true });
+  t.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
 function calendarLink() {
@@ -49,22 +51,33 @@ function calendarLink() {
 
 const formState = () => ({ at: form.at.value, last: form.last.value, gap: form.gap.value, hours: form.hours.value, must: form.must.value, no: state.no });
 
-form.addEventListener('submit', (e) => {
-  e.preventDefault();
+function apply(focus) {
   // 꼭 가고 싶은 곳으로 다시 고른 장소는 뺀 목록에서 되돌립니다.
   const next = formState();
   next.no = String(next.no || '').split(',').filter((k) => k && k !== next.must).join(',');
   state = next;
   say('');
-  draw({ push: true, focus: true });
+  draw({ push: true, focus });
+  if (!focus) live.textContent = headline(plan);
+}
+const same = () => { const { input: i } = plan; const f = form; return f.at.value === hm(i.at) && f.last.value === hm(i.last) && f.gap.value === String(i.gap) && f.hours.value === String(i.hours) && f.must.value === i.must; };
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  // 이미 반영된 조건이면 다시 그리지 않습니다. 다시 그리면 "시각을 바로잡았다"는 안내가 사라집니다.
+  if (same()) goResult(); else apply(true);
 });
+
+// 고르는 즉시 아래 코스가 바뀝니다. 버튼을 누르지 않고 내려가 예전 코스를 보는 일이 있었습니다.
+// 시각은 아이폰에서 돌리는 동안에도 값이 바뀌므로 다 고르고 나올 때 한 번만 반영합니다.
+form.addEventListener('change', (e) => { if (e.target.type !== 'time') apply(false); });
+for (const t of [form.at, form.last]) t.addEventListener('blur', () => { if (t.value && t.value !== hm(plan.input[t.name])) apply(false); });
 
 $('#plan-result').addEventListener('click', (e) => {
   const b = e.target.closest('[data-swap]');
   if (!b) return;
   const k = b.dataset.swap;
-  const input = plan.input;
-  state = { at: hm(input.at), last: hm(input.last), gap: input.gap, hours: input.hours, must: input.must === k ? '' : input.must, no: [...input.no, k].join(',') };
+  const now = formState();
+  state = { ...now, must: now.must === k ? '' : now.must, no: [...plan.input.no, k].join(',') };
   draw({ push: true, focus: true });
 });
 
