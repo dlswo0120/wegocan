@@ -731,6 +731,10 @@
 
     function renderCourse() {
       clearTimers();
+      /* 공유 화면에서 위로 올렸던 요약을 원래 자리(길 끝)로 */
+      if (summarySection && roadStage && roadStage.nextElementSibling !== summarySection) {
+        roadStage.parentNode.insertBefore(summarySection, roadStage.nextSibling);
+      }
       state.isRolling = false;
       state.isPausedBlocked = false;
       state.isComplete = false;
@@ -941,8 +945,23 @@
       state.activeIndex = places.length - 1;
       setRiderPositionToIndex(places.length - 1, true);
       finishCourse(places);
-      if (summarySection && typeof summarySection.scrollIntoView === 'function') {
-        summarySection.scrollIntoView({ block: 'center' });
+      /* 공유 화면에서는 요약을 장소 목록보다 위에 두고, 질문 제목부터 보이게 함
+         (2026-12-26 아이폰 SE3 확인: 요약이 아래에 있어 화면 맨 아래에서 열렸음) */
+      if (summarySection && roadStage) {
+        roadStage.parentNode.insertBefore(summarySection, roadStage);
+      }
+      var toolbar = document.querySelector('.course-toolbar');
+      function toTop() {
+        if (toolbar) window.scrollTo(0, toolbar.getBoundingClientRect().top + window.pageYOffset);
+        setRiderPositionToIndex(places.length - 1, true);
+      }
+      toTop();
+      /* 글꼴이 늦게 와서 줄 높이가 바뀌면 한 번 더 맞춤. 그 사이 직접 움직였으면 건드리지 않음 */
+      var y = window.pageYOffset;
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () {
+          if (state.isComplete && Math.abs(window.pageYOffset - y) < 4) toTop();
+        });
       }
     }
 
