@@ -243,6 +243,27 @@
     }, 1000);
   }
 
+  function hasRecordOf(place) {
+    return Boolean(place && Array.isArray(place.baby) && place.baby.length);
+  }
+
+  var UNKNOWN_WITH_RECORD = '시설 기록은 있지만 들어갈 수 있는지는 알 수 없음';
+
+  /* 통과지만 들어가는 길 기록이 없는 곳: 무엇을 보고 통과로 했는지 그대로 적음 */
+  var PASS_WITHOUT_ROUTE = {
+    baby: '유모차 대여 기록이 있음. 들어가는 길 기록은 없음',
+    elder: '엘리베이터 기록이 있음. 들어가는 길 기록은 없음'
+  };
+
+  function verdictNote(place, companion, rec) {
+    if (rec.verdict === 'unknown' && hasRecordOf(place)) return UNKNOWN_WITH_RECORD;
+    if (rec.verdict === 'pass' && PASS_WITHOUT_ROUTE[companion] &&
+        !rec.reasons.some(function (r) { return /^출입 경로:/.test(r.text); })) {
+      return PASS_WITHOUT_ROUTE[companion];
+    }
+    return VERDICT_META[rec.verdict].shortDesc;
+  }
+
   function getVerdictRecord(place, companion) {
     if (!place || !place.verdicts || !place.verdicts[companion]) {
       return {
@@ -555,8 +576,8 @@
 
       if (counts.unknown > 0) {
         clearChildren(summarySubEl);
-        summarySubEl.appendChild(document.createTextNode('기록이 없는 곳(' + counts.unknown + '곳)은 '));
-        summarySubEl.appendChild(el('mark', 'hl', '막힌 게 아니라 아직 적히지 않은 곳'));
+        summarySubEl.appendChild(document.createTextNode('모름 ' + counts.unknown + '곳은 '));
+        summarySubEl.appendChild(el('mark', 'hl', '막힌 게 아니라 아직 기록이 부족한 곳'));
         summarySubEl.appendChild(document.createTextNode('이에요. 가기 전에 전화로 물어보세요.'));
       } else if (counts.blocked > 0) {
         summarySubEl.textContent =
@@ -584,7 +605,7 @@
       if (!unknowns.length) {
         var emptyLi = el('li', 'ask-place-item');
         emptyLi.appendChild(
-          el('span', '', '지금 코스에는 기록이 없는 곳(? 모름)이 없어요. 아래 질문 문장은 다른 곳에 전화할 때도 복사해 쓸 수 있어요.')
+          el('span', '', '지금 코스에는 ? 모름인 곳이 없어요. 아래 질문 문장은 다른 곳에 전화할 때도 복사해 쓸 수 있어요.')
         );
         askPlaceList.appendChild(emptyLi);
         return;
@@ -649,16 +670,27 @@
     }
 
     /* 공유 브리핑: 링크를 누르지 않아도 단톡방 글만으로 결과를 알 수 있게 */
-    var WITH_TEXT = { baby: '아기와 함께', wheelchair: '휠체어로', elder: '어르신과' };
 
     function shortText(t, n) {
       t = String(t || '').replace(/\s+/g, ' ').trim();
       return t.length > n ? t.slice(0, n - 1) + '…' : t;
     }
 
+    /* 모름에는 두 가지가 있음: 기록이 아예 없는 곳, 시설 기록만 있고 들어가는 길을 모르는 곳 */
+    function unknownNote(p) {
+      if (!hasRecordOf(p)) return '기록 없음';
+      var reasons = getVerdictRecord(p, state.companion).reasons;
+      var route = reasons.filter(function (r) { return /^출입 경로:/.test(r.text); })[0];
+      if (route) return shortText(route.text.replace(/^[^:]+:\s*/, ''), 30);
+      var labels = reasons
+        .map(function (r) { return (/^([^:]{1,12}):/.exec(r.text) || [])[1]; })
+        .filter(function (x, i, arr) { return x && arr.indexOf(x) === i; });
+      return labels.length ? labels.join('·') + ' 기록만 있고 들어가는 길은 기록 없음' : '들어가는 길 기록 없음';
+    }
+
     function placeNote(p, v) {
       if (v === 'unknown') {
-        return p.tel ? '기록 없음, 전화 ' + p.tel : '기록 없음, 가기 전에 확인';
+        return unknownNote(p) + (p.tel ? ', 전화 ' + p.tel : ', 가기 전에 확인');
       }
       if (state.companion === 'baby' && Array.isArray(p.baby)) {
         var ok = p.baby.filter(function (c) { return c.ok; }).map(function (c) { return c.label; });
@@ -682,20 +714,20 @@
       if (groups.blocked.length) {
         headline = n + '곳 중 ' + groups.blocked.length + '곳은 들어가기 어렵다는 기록이 있어요. 그곳은 빼고 가는 게 좋아요.';
       } else if (groups.unknown.length === n) {
-        headline = n + '곳 모두 무장애 기록이 없어요. 가기 전에 전화로 확인해야 해요.';
+        headline = n + '곳 모두 기록이 없거나 부족해요. 가기 전에 전화로 확인해야 해요.';
       } else if (groups.unknown.length) {
-        headline = n + '곳 중 ' + (n - groups.unknown.length) + '곳은 기록으로 확인되고, ' + groups.unknown.length + '곳은 기록이 없어 가기 전에 물어봐야 해요.';
+        headline = n + '곳 중 ' + (n - groups.unknown.length) + '곳은 기록으로 확인되고, ' + groups.unknown.length + '곳은 기록이 없거나 부족해 가기 전에 물어봐야 해요.';
       } else if (groups.partial.length) {
         headline = n + '곳 모두 기록이 있지만 ' + groups.partial.length + '곳은 일부 구간이 어려워요.';
       } else {
-        headline = n + '곳 모두 들어가는 길에 걸림이 없다는 기록이 있어요.';
+        headline = n + '곳 모두 기록으로 통과예요.';
       }
 
       var out = [
         '[우리 같이 갈 수 있나요? 나들이 브리핑]',
         '',
         '질문: ' + ((state.current && state.current.text) || ''),
-        '일행: ' + WITH_TEXT[state.companion],
+        '일행: ' + COMPANION_META[state.companion].label,
         '코스: ' + source + ' ' + n + '곳',
         '',
         '요약: ' + headline
@@ -864,11 +896,11 @@
         var verdictP = el('p', 'stop-verdict');
         var verdictBadge = el('span', meta.className, meta.symbol + ' ' + meta.label);
         verdictP.appendChild(verdictBadge);
-        var verdictNote = el('span', 'stop-verdict-note', meta.shortDesc);
-        verdictP.appendChild(verdictNote);
+        var noteEl = el('span', 'stop-verdict-note', verdictNote(place, state.companion, rec));
+        verdictP.appendChild(noteEl);
         card.appendChild(verdictP);
 
-        var hasRecord = Array.isArray(place.baby) && place.baby.length > 0;
+        var hasRecord = hasRecordOf(place);
 
         /* 아기와 함께일 때 체크리스트 한 줄 (무장애 기록이 있는 곳만) */
         if (state.companion === 'baby' && hasRecord) {
