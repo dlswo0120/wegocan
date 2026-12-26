@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://wegocan.vercel.app/sitemap.xml
