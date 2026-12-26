@@ -793,7 +793,7 @@ button:disabled {
 }
 
 .baby-check-item {
-  display: inline;
+  display: inline-block;
   margin-right: 8px;
 }
 
@@ -1636,3 +1636,200 @@ mark.hl {
 .compare-table .table-place-link {
   overflow-wrap: anywhere;
 }
+
+/* ==========================================================================
+   수유 시간 코스 (/baby/)
+   ========================================================================== */
+.baby-entry {
+  display: block;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background-color: var(--white);
+  text-decoration: none;
+}
+
+.baby-entry strong { display: block; font-size: var(--text-body); }
+.baby-entry span { font-size: var(--text-small); color: var(--ink-muted); }
+.baby-entry:hover { background-color: var(--marker); }
+.baby-entry:hover span { color: var(--ink); }
+
+.inline-btn--marker {
+  margin: 4px 0 12px;
+  white-space: normal;
+  text-align: center;
+  background-color: var(--marker);
+}
+
+.plan-form { padding: 4px 0 20px; border-bottom: 1px solid var(--line); }
+.plan-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.plan-field { display: block; min-width: 0; }
+.plan-field--wide { margin-bottom: 16px; }
+
+.plan-field input,
+.plan-field select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--ink);
+  border-radius: 10px;
+  background-color: var(--white);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.plan-field input::-webkit-date-and-time-value { text-align: left; }
+
+.plan-field select {
+  padding-right: 36px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231F2421' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+
+.plan-set { margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
+.plan-set legend { padding: 0; }
+.pick-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick { position: relative; }
+.pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+
+.pick span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 13px;
+  border: 1px solid var(--ink);
+  border-radius: 9999px;
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+
+.pick input:checked + span { background-color: var(--ink); color: var(--paper); font-weight: 700; }
+.pick input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.plan-result { padding: 20px 0 8px; }
+.plan-result .section-heading { margin-bottom: 6px; scroll-margin-top: 12px; outline: none; }
+
+.plan-note {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background-color: var(--partial-tint);
+  font-size: var(--text-small);
+}
+
+/* 하루 띠: 검은 길 위의 번호가 장소, 노란 점이 수유 */
+.day-band { position: relative; height: 96px; margin: 18px 22px 8px; }
+.day-band-track { position: relative; height: 28px; border-radius: 14px; background-color: var(--line); }
+
+.day-band-stop {
+  position: absolute;
+  top: 0;
+  height: 28px;
+  border-radius: 14px;
+  background-color: var(--road);
+  color: var(--white);
+  font-size: var(--text-small);
+  font-weight: 700;
+  line-height: 28px;
+  padding-left: 10px;
+}
+
+.day-band-feed {
+  position: absolute;
+  top: 32px;
+  width: 60px;
+  margin-left: -30px;
+  padding-top: 24px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-band-feed::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background-color: var(--marker);
+}
+
+.day-band-feed--no::before { background-color: var(--white); border-color: var(--blocked); }
+
+.plan-list { position: relative; list-style: none; margin: 0; padding: 0; }
+
+.plan-list::before {
+  content: '';
+  position: absolute;
+  top: 24px;
+  bottom: 24px;
+  left: 9px;
+  width: var(--road-width);
+  border-radius: 7px;
+  background-color: var(--road);
+}
+
+.plan-stop { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 0 14px; }
+
+.plan-num {
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  margin-top: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background-color: var(--white);
+  font-weight: 700;
+  line-height: 28px;
+  text-align: center;
+}
+
+.plan-body { padding: 16px 0 18px; border-bottom: 1px solid var(--line); min-width: 0; }
+.plan-move { margin: 0 0 8px; font-size: var(--text-small); font-weight: 700; }
+.plan-move span { font-weight: 400; color: var(--ink-muted); }
+.plan-time { margin: 0; font-size: var(--text-small); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+
+.plan-feed { margin: 8px 0 10px; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 10px; background-color: var(--marker); }
+.plan-feed p { margin: 0; }
+.plan-feed-time { font-size: var(--text-place); font-weight: 700; font-variant-numeric: tabular-nums; }
+.plan-feed-room { font-size: var(--text-small); }
+.plan-feed .plan-feed-warn { margin-top: 6px; font-size: var(--text-small); font-weight: 700; }
+.plan-feed--no { border-color: var(--blocked); background-color: var(--blocked-tint); }
+.plan-ai { margin: 0 0 6px; }
+.plan-swap { margin-top: 10px; }
+.plan-next { margin: 16px 0; font-size: var(--text-body); }
+
+.plan-actions { padding: 16px 0 20px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.plan-cal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: end; margin-bottom: 6px; }
+.plan-cal .next-action-btn { text-decoration: none; min-height: 48px; }
+.plan-actions .next-actions-grid { margin-top: 12px; }
+.plan-actions .next-actions-grid [hidden] + .next-action-btn { grid-column: 1 / -1; }
+
+.room-list, .region-list { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.room-list li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.room-list a { display: inline-block; font-weight: 700; }
+.room-list span { display: block; font-size: var(--text-small); color: var(--ink-muted); }
+
+.region-list li { border-bottom: 1px solid var(--line); }
+.region-list a { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 14px 0; text-decoration: none; }
+.region-list strong { font-size: var(--text-place); }
+.region-list a:hover strong { text-decoration: underline; }
+.region-count { font-size: var(--text-small); font-weight: 700; color: var(--pass); align-self: center; }
+.region-sample { grid-column: 1 / -1; font-size: var(--text-small); color: var(--ink-muted); }
