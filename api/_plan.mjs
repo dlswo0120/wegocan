@@ -77,8 +77,9 @@ export function cleanInput(raw, places) {
   }
   const keys = new Set(places.map((p) => p.k));
   const no = [...new Set(Array.isArray(raw.no) ? raw.no : String(raw.no || '').split(',').filter(Boolean))].filter((k) => keys.has(k)).slice(0, 20);
+  const fed = (Array.isArray(raw.fed) ? raw.fed : String(raw.fed || '').split(',').map((t) => parseHm(t, null))).filter((t) => Number.isInteger(t)).slice(0, 6);
   const must = keys.has(raw.must) && !no.includes(raw.must) ? raw.must : '';
-  return { at, last, gap, hours: n(raw.hours, HOURS, DEFAULTS.hours), must, no, notes };
+  return { at, last, gap, hours: n(raw.hours, HOURS, DEFAULTS.hours), must, no, fed, notes };
 }
 
 // 한 장소에 머무는 동안의 수유. 떠난 뒤 곧 먹을 때가 되면 떠나기 전에 당겨 먹입니다.
@@ -101,10 +102,9 @@ function feedsAt(p, arrive, leave, due, gap, first) {
   return { feeds, miss, off, due: d };
 }
 
-export function makePlan(places, raw = {}) {
-  const input = cleanInput(raw, places);
+// 정해진 앞부분(from) 뒤에 장소를 이어 붙여 가장 좋은 하루를 찾습니다. 앞부분이 비어 있으면 처음부터 짭니다.
+function search(places, input, end, from) {
   const pool = places.filter((p) => !input.no.includes(p.k));
-  const end = Math.min(input.at + input.hours * 60, DAY_END);
   const must = pool.find((p) => p.k === input.must) || null;
   const near = must ? pool.filter((p) => travel(must, p).min <= 60) : pool;
   const base = (p) => 14 * p.ai.length + (p.note ? 8 : 0) + (p.diaper ? 6 : 0) + (p.k === input.must ? 5000 : 0);
@@ -112,13 +112,13 @@ export function makePlan(places, raw = {}) {
   // 같은 두 곳 사이를 여러 번 재므로 한 번 잰 값은 적어 둡니다.
   const memo = new Map();
   const go2 = (a, b) => { const k = `${a.k}|${b.k}`; let v = memo.get(k); if (!v) { v = travel(a, b); memo.set(k, v); } return v; };
-  let beam = [{ stops: [], t: input.at, due: input.last + input.gap, miss: 0, score: 0 }];
-  let best = null;
+  let beam = [from];
   const rank = (s) => {
     const empty = end - s.t; // 비는 시간
     return s.score - 1000 * s.miss - (s.stops.length < 2 ? 400 : 0) - Math.max(0, empty - 45) * 0.9;
   };
-  for (let depth = 0; depth < 5; depth++) {
+  let best = from.stops.length ? from : null;
+  for (let depth = from.stops.length; depth < 5; depth++) {
     const next = [];
     for (const s of beam) {
       const prev = s.stops.at(-1);
@@ -147,9 +147,41 @@ export function makePlan(places, raw = {}) {
     const has = (s) => s.stops.some((x) => x.p.k === input.must);
     beam = must ? [...next.filter(has).slice(0, 160), ...next.filter((s) => !has(s)).slice(0, 160)] : next.slice(0, 240);
   }
-  if (!best) return { input, stops: [], feeds: [], miss: 0, nextFeed: input.last + input.gap, end: input.at };
+  return best;
+}
+
+function finish(best, input, end) {
+  if (!best) return { input, stops: [], feeds: [], miss: 0, nextFeed: input.last + input.gap, end: input.at, limit: end };
   const feeds = best.stops.flatMap((s) => s.feeds.map((f) => ({ ...f, k: s.p.k, name: s.p.n, room: s.p.room, note: s.p.note })));
-  return { input, stops: best.stops, feeds, miss: best.miss, nextFeed: best.due, end: best.t };
+  return { input, stops: best.stops, feeds, miss: feeds.filter((f) => !f.ok).length, nextFeed: best.due, end: best.t, limit: end };
+}
+
+// i번째 수유를 실제로는 actual에 했을 때: 거기까지는 그대로 두고 남은 하루를 다시 짭니다.
+export function refeed(places, plan, i, actual) {
+  let seen = 0;
+  const si = plan.stops.findIndex((s) => { seen += s.feeds.length; return seen > i; });
+  if (si < 0) return plan;
+  const { input } = plan;
+  const s = plan.stops[si];
+  const fi = i - (seen - s.feeds.length);
+  const before = i ? plan.feeds[i - 1].at + 30 : 0;
+  const at = Math.min(Math.max(actual, s.arrive, before), s.leave + 60);
+  // 조금 늦게 먹이면 그만큼 더 머뭅니다.
+  const leave = Math.max(s.leave, at + FEED_MIN);
+  const rest = feedsAt(s.p, at + FEED_MIN, leave, at + input.gap, input.gap, false);
+  const feeds = [...s.feeds.slice(0, fi), { at, due: s.feeds[fi].due, ok: s.p.room, fed: true }, ...rest.feeds];
+  const stops = [...plan.stops.slice(0, si), { ...s, leave, feeds }];
+  const from = { stops, t: leave, due: rest.due, miss: stops.reduce((n, x) => n + x.feeds.filter((f) => !f.ok).length, 0), score: 0 };
+  return finish(search(places, input, plan.limit, from), { ...input, fed: [...input.fed.slice(0, i), at] }, plan.limit);
+}
+
+export function makePlan(places, raw = {}) {
+  const input = cleanInput(raw, places);
+  const end = Math.min(input.at + input.hours * 60, DAY_END);
+  const want = input.fed;
+  let plan = finish(search(places, { ...input, fed: [] }, end, { stops: [], t: input.at, due: input.last + input.gap, miss: 0, score: 0 }), { ...input, fed: [] }, end);
+  for (let i = 0; i < want.length && i < plan.feeds.length; i++) plan = refeed(places, plan, i, want[i]);
+  return plan;
 }
 
 export const mapUrl = (name) => `https://map.naver.com/p/search/${encodeURIComponent(name)}`;
@@ -162,6 +194,7 @@ export function toQuery(input, extra = {}) {
   q.set('hours', String(input.hours));
   if (input.must) q.set('must', input.must);
   if (input.no.length) q.set('no', input.no.join(','));
+  if (input.fed.length) q.set('fed', input.fed.map(hm).join(','));
   for (const [k, v] of Object.entries(extra)) if (v) q.set(k, v);
   return q.toString();
 }

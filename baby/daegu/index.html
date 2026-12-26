@@ -23,8 +23,8 @@
       <div class="page-shell site-header-inner">
         <a class="site-brand" href="/">우리 같이 갈 수 있나요?</a>
         <nav class="site-nav" aria-label="주요 화면">
-          <a href="/">코스 굴러가기</a>
-          <a href="/baby/" aria-current="page">수유 시간 코스</a>
+          <a href="/" aria-current="page">수유 시간 코스</a>
+          <a href="/roll/">굴러가기</a>
           <a href="/q/">질문별 비교</a>
           <a href="/facts/">사실</a>
           <a href="/about/">소개</a>
@@ -33,13 +33,14 @@
     </header>
     <main id="main-content" class="page-shell">
       <div id="baby-app" data-region="daegu">
-      <section class="hero-section" aria-labelledby="baby-title">
-        <h1 id="baby-title" class="page-title">대구·경북 아기 나들이, <mark class="hl">수유할 때마다 수유실이 있는</mark> 하루 코스</h1>
-        <p class="page-lead">마지막 수유 시각을 알려 주시면 다음 수유 때 수유실이 있는 곳에 있도록 순서를 짜 드려요. 2026년 12월 20일 측정.</p>
+      <section class="hero-section hero-section--tight" aria-labelledby="baby-title">
+        <h1 id="baby-title" class="page-title">대구·경북 아기 나들이, <mark class="hl">수유 시간에 맞춘</mark> 하루 코스</h1>
+        <p class="page-lead">수유할 때마다 수유실이 있는 곳으로 코스를 짜 드려요.</p>
       </section>
 
-      <nav class="question-section" aria-labelledby="region-label">
-        <h2 id="region-label" class="field-label">어디로 가나요?</h2>
+      <section id="saved-course" class="saved-course" aria-label="저장된 코스" hidden></section>
+
+      <nav class="question-section" aria-label="지역 고르기">
         <div class="question-scroller">
           <a class="question-chip" href="/baby/seoul/">서울</a>
           <a class="question-chip" href="/baby/gyeonggi/">경기·인천</a>
@@ -57,64 +58,26 @@
         <div class="plan-times">
           <label class="plan-field"><span class="field-label">첫 장소 도착</span><input type="time" name="at" value="10:00" min="07:00" max="17:00" step="300" required /></label>
           <label class="plan-field"><span class="field-label">마지막 수유</span><input type="time" name="last" value="09:00" step="300" required /></label>
+          <label class="plan-field"><span class="field-label">수유 간격</span><select name="gap"><option value="120">2시간</option><option value="150">2시간 30분</option><option value="180" selected>3시간</option><option value="210">3시간 30분</option><option value="240">4시간</option></select></label>
+          <label class="plan-field"><span class="field-label">나들이 시간</span><select name="hours"><option value="4">4시간</option><option value="6" selected>6시간</option><option value="8">8시간</option></select></label>
         </div>
-        <fieldset class="plan-set">
-          <legend class="field-label">수유 간격 (평소대로 고르세요)</legend>
-          <div class="pick-row">
-              <label class="pick"><input type="radio" name="gap" value="120" /><span>2시간</span></label>
-              <label class="pick"><input type="radio" name="gap" value="150" /><span>2시간 30분</span></label>
-              <label class="pick"><input type="radio" name="gap" value="180" checked /><span>3시간</span></label>
-              <label class="pick"><input type="radio" name="gap" value="210" /><span>3시간 30분</span></label>
-              <label class="pick"><input type="radio" name="gap" value="240" /><span>4시간</span></label>
-          </div>
-        </fieldset>
-        <fieldset class="plan-set">
-          <legend class="field-label">나들이 시간</legend>
-          <div class="pick-row">
-              <label class="pick"><input type="radio" name="hours" value="4" /><span>4시간</span></label>
-              <label class="pick"><input type="radio" name="hours" value="6" checked /><span>6시간</span></label>
-              <label class="pick"><input type="radio" name="hours" value="8" /><span>8시간</span></label>
-          </div>
-        </fieldset>
-        <label class="plan-field plan-field--wide"><span class="field-label">꼭 가고 싶은 곳</span>
-          <select name="must">
-            <option value="">없음 (알아서 골라 주세요)</option>
-            <option value="경주-역사유적지구">경주 역사유적지구</option>
-            <option value="경주월드">경주월드 (수유실 있음)</option>
-            <option value="국립경주박물관">국립경주박물관 (수유실 있음)</option>
-            <option value="대구-아쿠아리움">대구 아쿠아리움 (수유실 있음)</option>
-            <option value="대구-이월드">대구 이월드 (수유실 있음)</option>
-            <option value="대구미술관">대구미술관 (수유실 있음)</option>
-            <option value="대릉원">대릉원</option>
-            <option value="병산서원">병산서원</option>
-            <option value="불국사">불국사</option>
-            <option value="안동-하회마을">안동 하회마을</option>
-            <option value="영일대-해수욕장">영일대 해수욕장</option>
-            <option value="울진-아쿠아리움">울진 아쿠아리움 (수유실 있음)</option>
-            <option value="월영교">월영교</option>
-            <option value="월정교">월정교</option>
-            <option value="주왕산-국립공원">주왕산 국립공원</option>
-            <option value="첨성대">첨성대</option>
-            <option value="황리단길">황리단길</option>
-          </select></label>
-        <button type="submit" class="roll-btn">이 시간에 맞춰 코스 짜기</button>
         <noscript><p class="plan-note">시간을 바꾸려면 자바스크립트가 필요해요. 아래는 10시에 도착하는 예시 코스예요.</p></noscript>
       </form>
 
       <p id="plan-live" class="sr-only" aria-live="polite" aria-atomic="true"></p>
       <section id="plan-result" class="plan-result" aria-labelledby="plan-title">
         <h2 id="plan-title" class="section-heading" tabindex="-1"><mark class="hl">수유 2번 모두 수유실이 있는 곳이에요</mark></h2>
+        <div class="day-band" aria-hidden="true" style="padding-top:42px">
+          <div class="day-band-road">
+            <svg viewBox="0 0 360 60" preserveAspectRatio="none"><path class="wave-path wave-path--road" d="M0.0 37.2L5.0 39.0L10.0 40.5L15.0 41.9L20.0 43.1L25.0 44.0L30.0 44.6L35.0 44.9L40.0 45.0L45.0 44.7L50.0 44.2L55.0 43.4L60.0 42.3L65.0 41.0L70.0 39.5L75.0 37.8L80.0 35.9L85.0 34.0L90.0 31.9L95.0 29.8L100.0 27.7L105.0 25.7L110.0 23.7L115.0 21.9L120.0 20.2L125.0 18.7L130.0 17.5L135.0 16.4L140.0 15.7L145.0 15.2L150.0 15.0L155.0 15.1L160.0 15.5L165.0 16.2L170.0 17.1L175.0 18.3L180.0 19.7L185.0 21.3L190.0 23.1L195.0 25.0L200.0 27.0L205.0 29.1L210.0 31.2L215.0 33.3L220.0 35.3L225.0 37.2L230.0 39.0L235.0 40.5L240.0 41.9L245.0 43.1L250.0 44.0L255.0 44.6L260.0 44.9L265.0 45.0L270.0 44.7L275.0 44.2L280.0 43.4L285.0 42.3L290.0 41.0L295.0 39.5L300.0 37.8L305.0 35.9L310.0 34.0L315.0 31.9L320.0 29.8L325.0 27.7L330.0 25.7L335.0 23.7L340.0 21.9L345.0 20.2L350.0 18.7L355.0 17.5L360.0 16.4" /><path class="wave-path--dash" d="M0.0 37.2L5.0 39.0L10.0 40.5L15.0 41.9L20.0 43.1L25.0 44.0L30.0 44.6L35.0 44.9L40.0 45.0L45.0 44.7L50.0 44.2L55.0 43.4L60.0 42.3L65.0 41.0L70.0 39.5L75.0 37.8L80.0 35.9L85.0 34.0L90.0 31.9L95.0 29.8L100.0 27.7L105.0 25.7L110.0 23.7L115.0 21.9L120.0 20.2L125.0 18.7L130.0 17.5L135.0 16.4L140.0 15.7L145.0 15.2L150.0 15.0L155.0 15.1L160.0 15.5L165.0 16.2L170.0 17.1L175.0 18.3L180.0 19.7L185.0 21.3L190.0 23.1L195.0 25.0L200.0 27.0L205.0 29.1L210.0 31.2L215.0 33.3L220.0 35.3L225.0 37.2L230.0 39.0L235.0 40.5L240.0 41.9L245.0 43.1L250.0 44.0L255.0 44.6L260.0 44.9L265.0 45.0L270.0 44.7L275.0 44.2L280.0 43.4L285.0 42.3L290.0 41.0L295.0 39.5L300.0 37.8L305.0 35.9L310.0 34.0L315.0 31.9L320.0 29.8L325.0 27.7L330.0 25.7L335.0 23.7L340.0 21.9L345.0 20.2L350.0 18.7L355.0 17.5L360.0 16.4" /></svg>
+            <span class="day-band-stop" style="left:17.75%;top:68.90%">1</span><span class="day-band-stop" style="left:41.64%;top:25.01%">2</span><span class="day-band-stop" style="left:75.08%;top:74.53%">3</span>
+            <span class="day-band-feed" style="left:35.67%;top:29.75%;--lift:30px"><b>12:00</b></span><span class="day-band-feed day-band-feed--left" style="left:78.67%;top:71.25%;--lift:30px"><b>15:00</b></span>
+            <span class="band-rider" data-start="720" style="left:35.67%;top:29.75%"><svg class="band-rider-svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="7.5" r="2.4"/><path d="M8.5 10.5v7.5l-2.5 7.5"/><path d="M8.5 18l3 7.5"/><path d="M8.5 13l5.5 1.5"/><path d="M14 14.5h11.5l-1.5 6.5h-8.5z"/><path d="M18.5 14.5c0-3 2.3-4.5 5-4.5"/><g class="rider-wheel"><circle cx="17" cy="24.5" r="2.4"/><line x1="17" y1="22.1" x2="17" y2="26.9"/></g><g class="rider-wheel"><circle cx="23.5" cy="24.5" r="2.4"/><line x1="23.5" y1="22.1" x2="23.5" y2="26.9"/></g></svg></span>
+          </div>
+          <div class="day-band-names"><span style="left:17.75%;width:28.67%">경주 역사유적지구</span><span style="left:41.64%;width:21.50%">국립경주박물관</span><span style="left:75.08%;width:43.00%">경주월드</span></div>
+        </div>
         <p class="page-lead">대구·경북 · 10:00부터 16:00까지 3곳 · 마지막 수유 09:00, 3시간 간격</p>
         
-        <div class="day-band" aria-hidden="true">
-          <div class="day-band-track">
-            <span class="day-band-stop" style="left:0.00%;width:25.00%">1</span>
-            <span class="day-band-stop" style="left:31.94%;width:16.67%">2</span>
-            <span class="day-band-stop" style="left:58.33%;width:41.67%">3</span>
-          </div>
-          <span class="day-band-feed" style="left:33.33%">수유<br />12:00</span>
-          <span class="day-band-feed" style="left:83.33%">수유<br />15:00</span>
-        </div>
         <ol class="plan-list">
           <li class="plan-stop">
             <div class="plan-num" aria-hidden="true">1</div>
@@ -139,7 +102,7 @@
               <p class="plan-move">차로 약 25분 <span>(직선거리 1.7km로 어림)</span></p>
               <p class="plan-time">11:55~12:55</p>
               <h3 class="stop-place-name"><a href="/p/국립경주박물관/">국립경주박물관</a></h3>
-              <div class="plan-feed"><p class="plan-feed-time">12:00 수유</p><p class="plan-feed-room">수유실: 신라역사관</p></div>
+              <div class="plan-feed"><p class="plan-feed-time">12:00 수유</p><p class="plan-feed-room">수유실: 신라역사관</p><div class="plan-fed" data-fed="0" hidden><span>먹인 시각이 달랐다면</span><button type="button" class="plan-fed-now" data-now hidden>지금 먹였어요</button><button type="button" data-d="-15" aria-label="이 수유를 15분 일찍 했어요">15분 일찍</button><button type="button" data-d="15" aria-label="이 수유를 15분 늦게 했어요">15분 늦게</button></div></div>
               <p class="baby-checklist"><span class="baby-check-item baby-check-item--ok">○ 수유실</span> <span class="baby-check-item baby-check-item--none">- 기저귀 교환대 기록 없음</span> <span class="baby-check-item baby-check-item--ok">○ 유모차 대여</span></p>
               <p class="stop-verdict-note plan-ai">AI 5곳이 추천: Gemini · Claude · ChatGPT · 구글 AI 개요 · 네이버 AI 브리핑</p>
               <div class="stop-meta">
@@ -156,7 +119,7 @@
               <p class="plan-move">차로 약 35분 <span>(직선거리 4.9km로 어림)</span></p>
               <p class="plan-time">13:30~16:00</p>
               <h3 class="stop-place-name"><a href="/p/경주월드/">경주월드</a></h3>
-              <div class="plan-feed"><p class="plan-feed-time">15:00 수유</p><p class="plan-feed-room">수유실이 있다는 기록만 있어요. 위치는 도착해서 물어보세요.</p></div>
+              <div class="plan-feed"><p class="plan-feed-time">15:00 수유</p><p class="plan-feed-room">수유실이 있다는 기록만 있어요. 위치는 도착해서 물어보세요.</p><div class="plan-fed" data-fed="1" hidden><span>먹인 시각이 달랐다면</span><button type="button" class="plan-fed-now" data-now hidden>지금 먹였어요</button><button type="button" data-d="-15" aria-label="이 수유를 15분 일찍 했어요">15분 일찍</button><button type="button" data-d="15" aria-label="이 수유를 15분 늦게 했어요">15분 늦게</button></div></div>
               <p class="baby-checklist"><span class="baby-check-item baby-check-item--ok">○ 수유실</span> <span class="baby-check-item baby-check-item--none">- 기저귀 교환대 기록 없음</span> <span class="baby-check-item baby-check-item--ok">○ 유모차 대여</span></p>
               <p class="stop-verdict-note plan-ai">AI 6곳이 추천: Gemini · Claude · ChatGPT · 구글 AI 개요 · 네이버 AI탭 · 네이버 AI 브리핑</p>
               <div class="stop-meta">
@@ -170,6 +133,29 @@
         </ol>
         <p class="plan-next">코스가 끝나고 <strong>다음 수유는 18:00쯤</strong>이에요. 쉬는 날과 문 여는 시간은 확인하지 못했으니 가기 전에 네이버 지도에서 봐 주세요.</p>
       </section>
+      <details class="plan-more"><summary>꼭 가고 싶은 곳이 있어요</summary>
+          <label class="plan-field"><span class="sr-only">꼭 가고 싶은 곳</span>
+          <select name="must" form="plan-form">
+            <option value="">없음 (알아서 골라 주세요)</option>
+            <option value="경주-역사유적지구">경주 역사유적지구</option>
+            <option value="경주월드">경주월드 (수유실 있음)</option>
+            <option value="국립경주박물관">국립경주박물관 (수유실 있음)</option>
+            <option value="대구-아쿠아리움">대구 아쿠아리움 (수유실 있음)</option>
+            <option value="대구-이월드">대구 이월드 (수유실 있음)</option>
+            <option value="대구미술관">대구미술관 (수유실 있음)</option>
+            <option value="대릉원">대릉원</option>
+            <option value="병산서원">병산서원</option>
+            <option value="불국사">불국사</option>
+            <option value="안동-하회마을">안동 하회마을</option>
+            <option value="영일대-해수욕장">영일대 해수욕장</option>
+            <option value="울진-아쿠아리움">울진 아쿠아리움 (수유실 있음)</option>
+            <option value="월영교">월영교</option>
+            <option value="월정교">월정교</option>
+            <option value="주왕산-국립공원">주왕산 국립공원</option>
+            <option value="첨성대">첨성대</option>
+            <option value="황리단길">황리단길</option>
+          </select></label>
+        </details>
 
       <section id="plan-actions" class="plan-actions" aria-labelledby="plan-actions-title" hidden>
         <h2 id="plan-actions-title" class="field-label">이 코스로 갈래요</h2>
@@ -185,6 +171,15 @@
         <p id="plan-feedback" class="sticky-feedback" role="status"></p>
       </section>
 
+      
+      <section class="prose-section" aria-labelledby="again-title">
+        <h2 id="again-title" class="section-heading">다음 나들이 때 다시 오세요</h2>
+        <ul class="again-list">
+          <li><strong>코스가 이 휴대폰에 남아요.</strong> 나들이 날 다시 열면 다음 수유까지 몇 분 남았는지 보여 드려요. 회원 가입은 없습니다.</li>
+          <li><strong>매주 새 추천이 들어와요.</strong> GenRank.com이 일요일마다 AI 6곳에 다시 묻습니다. 이번 주(12월 20일)에는 이 지역에 처음 나온 수유실 있는 곳이 없어요. <a href="/genrank-weekly.ics">새 측정일을 달력에 넣기</a></li>
+        </ul>
+      </section>
+
       <section class="prose-section" aria-labelledby="rooms-title">
         <h2 id="rooms-title" class="section-heading">대구·경북 수유실이 있는 AI 추천 장소 6곳</h2>
         <p class="page-lead">한국관광공사 무장애 여행 정보에 적힌 위치를 그대로 옮겼어요.</p>
@@ -198,11 +193,14 @@
         </ul>
       </section>
 
+      
+
       <section class="prose-section prose-section--last" aria-labelledby="how-title">
         <h2 id="how-title" class="section-heading">코스를 짜는 방법</h2>
         <ol class="rule-list">
           <li>GenRank.com이 모은 이번 주 AI 답에서 추천된 곳 가운데, 한국관광공사 무장애 여행 정보로 ‘아기와 함께 통과’인 곳만 씁니다. 음식점, 숙소, 물놀이장은 뺍니다.</li>
           <li>마지막 수유 시각에 고른 간격을 더해 다음 수유 시각을 정합니다. 그 시각에 수유실 기록이 있는 곳에 있도록 순서와 머무는 시간을 맞춥니다. 45분까지 당기거나 20분까지 늦춥니다.</li>
+          <li>실제로 먹인 시각을 누르면, 이미 다녀온 곳은 그대로 두고 남은 시간만 다시 짭니다.</li>
           <li>조건이 같으면 여러 AI가 추천한 곳, 가까운 곳, 수유실 위치가 적힌 곳, 기저귀 교환대가 있는 곳을 먼저 고릅니다.</li>
           <li>이동 시간은 직선거리로 어림한 값입니다. 가까우면 유모차로 걷는 속도로, 멀면 차로 가며 타고 내리는 15분을 더합니다. 길이 막히면 더 걸립니다.</li>
           <li>문 여는 시간과 쉬는 날, 수유실을 지금 쓸 수 있는지는 확인하지 못합니다. 가기 전에 꼭 확인해 주세요.</li>
@@ -216,14 +214,15 @@
         <p class="source">출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> (2026년 12월 20일 측정) · <a href="https://www.data.go.kr">한국관광공사 무장애 여행 정보</a></p>
         <p>AI 추천은 GenRank.com이 매주 같은 질문을 AI 6곳에 물어 모은 답입니다. 무장애 기록은 한국관광공사가 공개한 정보를 그대로 씁니다.</p>
         <div class="site-footer-links">
-          <a href="/baby/">수유 시간 코스</a>
+          <a href="/baby/">지역별 수유실</a>
+          <a href="/roll/">AI 코스 굴러가기</a>
           <a href="/q/">질문별 비교</a>
           <a href="/facts/">사실과 센 방법</a>
           <a href="/about/">판정 규칙과 소개</a>
         </div>
       </div>
     </footer>
-    <script>window.BABY={"id":"daegu","name":"대구·경북","week":"2026년 12월 20일 측정","nextWeek":"2026-12-27","models":{"openai/gpt-6-luna":"ChatGPT","serpapi/naver-ai-overview":"네이버 AI 브리핑","anthropic/claude-haiku-5.5":"Claude","google/gemini-3.5-flash-lite":"Gemini","serpapi/google-ai-overview":"구글 AI 개요","serpapi/naver-ai-mode":"네이버 AI탭"},"places":[{"k":"경주월드","cid":"126228","n":"경주월드","x":129.2821423971,"y":35.8363424335,"t":"12","ai":["google/gemini-3.5-flash-lite","anthropic/claude-haiku-5.5","openai/gpt-6-luna","serpapi/google-ai-overview","serpapi/naver-ai-mode","serpapi/naver-ai-overview"],"room":true,"note":"","diaper":false,"rent":true,"long":true,"g":"https://www.genrank.com/ko-kr/e/경주월드"},{"k":"불국사","cid":"126166","n":"불국사","x":129.3317253913,"y":35.7923023161,"t":"12","ai":["anthropic/claude-haiku-5.5","google/gemini-3.5-flash-lite","serpapi/google-ai-overview","serpapi/naver-ai-mode","serpapi/naver-ai-overview","openai/gpt-6-luna"],"room":false,"note":"","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/불국사"},{"k":"경주-역사유적지구","cid":"971032","n":"경주 역사유적지구","x":129.2122627837,"y":35.8385213922,"t":"12","ai":["anthropic/claude-haiku-5.5","google/gemini-3.5-flash-lite","openai/gpt-6-luna","serpapi/google-ai-overview","serpapi/naver-ai-overview"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/경주-역사유적지구"},{"k":"국립경주박물관","cid":"129778","n":"국립경주박물관","x":129.2283703803,"y":35.8304796952,"t":"14","ai":["google/gemini-3.5-flash-lite","anthropic/claude-haiku-5.5","openai/gpt-6-luna","serpapi/google-ai-overview","serpapi/naver-ai-overview"],"room":true,"note":"신라역사관","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/국립경주박물관"},{"k":"대구-이월드","cid":"128627","n":"대구 이월드","x":128.5648066069,"y":35.8548377879,"t":"12","ai":["anthropic/claude-haiku-5.5","google/gemini-3.5-flash-lite","serpapi/google-ai-overview","serpapi/naver-ai-overview"],"room":true,"note":"카니발 내부, 네네치킨 뒷편","diaper":false,"rent":true,"long":true,"g":"https://www.genrank.com/ko-kr/e/대구-이월드"},{"k":"대릉원","cid":"1492402","n":"대릉원","x":129.2128,"y":35.8382,"t":"12","ai":["google/gemini-3.5-flash-lite","anthropic/claude-haiku-5.5","openai/gpt-6-luna","serpapi/naver-ai-overview"],"room":false,"note":"","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/대릉원"},{"k":"안동-하회마을","cid":"894027","n":"안동 하회마을","x":128.5283033573,"y":36.5506160344,"t":"12","ai":["serpapi/google-ai-overview","anthropic/claude-haiku-5.5","google/gemini-3.5-flash-lite","openai/gpt-6-luna"],"room":false,"note":"","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/안동-하회마을"},{"k":"첨성대","cid":"126207","n":"첨성대","x":129.2185345378,"y":35.8343303427,"t":"12","ai":["google/gemini-3.5-flash-lite","anthropic/claude-haiku-5.5","openai/gpt-6-luna"],"room":false,"note":"","diaper":true,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/첨성대"},{"k":"황리단길","cid":"2658227","n":"황리단길","x":129.2099537059,"y":35.8374082975,"t":"12","ai":["google/gemini-3.5-flash-lite","serpapi/google-ai-overview","openai/gpt-6-luna"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/황리단길"},{"k":"대구-아쿠아리움","cid":"2553566","n":"대구 아쿠아리움","x":128.6294331887,"y":35.8780223471,"t":"14","ai":["anthropic/claude-haiku-5.5","serpapi/naver-ai-overview"],"room":true,"note":"8층","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/대구-아쿠아리움"},{"k":"월영교","cid":"988449","n":"월영교","x":128.7609,"y":36.5767,"t":"12","ai":["serpapi/naver-ai-overview","openai/gpt-6-luna"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/월영교"},{"k":"주왕산-국립공원","cid":"126020","n":"주왕산 국립공원","x":129.1420635276,"y":36.3938722944,"t":"12","ai":["google/gemini-3.5-flash-lite","serpapi/naver-ai-mode"],"room":false,"note":"","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/주왕산-국립공원"},{"k":"대구미술관","cid":"1856967","n":"대구미술관","x":128.674338725,"y":35.8270264721,"t":"14","ai":["serpapi/naver-ai-overview"],"room":true,"note":"","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/대구미술관"},{"k":"병산서원","cid":"126227","n":"병산서원","x":128.5528129272,"y":36.5402566465,"t":"12","ai":["openai/gpt-6-luna"],"room":false,"note":"","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/병산서원"},{"k":"영일대-해수욕장","cid":"127698","n":"영일대 해수욕장","x":129.3779,"y":36.055,"t":"12","ai":["serpapi/google-ai-overview"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/영일대-해수욕장"},{"k":"울진-아쿠아리움","cid":"2714724","n":"울진 아쿠아리움","x":129.4010877813,"y":36.9687024245,"t":"14","ai":["anthropic/claude-haiku-5.5"],"room":true,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/울진-아쿠아리움"},{"k":"월정교","cid":"2603509","n":"월정교","x":129.2181,"y":35.8293,"t":"12","ai":["google/gemini-3.5-flash-lite"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/월정교"}]}</script>
+    <script>window.BABY={"id":"daegu","name":"대구·경북","week":"2026년 12월 20일 측정","nextWeek":"2026-12-27","models":{"openai/gpt-6-luna":"ChatGPT","serpapi/naver-ai-overview":"네이버 AI 브리핑","anthropic/claude-haiku-5.5":"Claude","google/gemini-3.5-flash-lite":"Gemini","serpapi/google-ai-overview":"구글 AI 개요","serpapi/naver-ai-mode":"네이버 AI탭"},"places":[{"k":"경주월드","cid":"126228","n":"경주월드","x":129.2821423971,"y":35.8363424335,"t":"12","ai":["google/gemini-3.5-flash-lite","anthropic/claude-haiku-5.5","openai/gpt-6-luna","serpapi/google-ai-overview","serpapi/naver-ai-mode","serpapi/naver-ai-overview"],"room":true,"note":"","diaper":false,"rent":true,"long":true,"g":"https://www.genrank.com/ko-kr/e/경주월드","nw":false},{"k":"불국사","cid":"126166","n":"불국사","x":129.3317253913,"y":35.7923023161,"t":"12","ai":["anthropic/claude-haiku-5.5","google/gemini-3.5-flash-lite","serpapi/google-ai-overview","serpapi/naver-ai-mode","serpapi/naver-ai-overview","openai/gpt-6-luna"],"room":false,"note":"","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/불국사","nw":false},{"k":"경주-역사유적지구","cid":"971032","n":"경주 역사유적지구","x":129.2122627837,"y":35.8385213922,"t":"12","ai":["anthropic/claude-haiku-5.5","google/gemini-3.5-flash-lite","openai/gpt-6-luna","serpapi/google-ai-overview","serpapi/naver-ai-overview"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/경주-역사유적지구","nw":false},{"k":"국립경주박물관","cid":"129778","n":"국립경주박물관","x":129.2283703803,"y":35.8304796952,"t":"14","ai":["google/gemini-3.5-flash-lite","anthropic/claude-haiku-5.5","openai/gpt-6-luna","serpapi/google-ai-overview","serpapi/naver-ai-overview"],"room":true,"note":"신라역사관","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/국립경주박물관","nw":false},{"k":"대구-이월드","cid":"128627","n":"대구 이월드","x":128.5648066069,"y":35.8548377879,"t":"12","ai":["anthropic/claude-haiku-5.5","google/gemini-3.5-flash-lite","serpapi/google-ai-overview","serpapi/naver-ai-overview"],"room":true,"note":"카니발 내부, 네네치킨 뒷편","diaper":false,"rent":true,"long":true,"g":"https://www.genrank.com/ko-kr/e/대구-이월드","nw":false},{"k":"대릉원","cid":"1492402","n":"대릉원","x":129.2128,"y":35.8382,"t":"12","ai":["google/gemini-3.5-flash-lite","anthropic/claude-haiku-5.5","openai/gpt-6-luna","serpapi/naver-ai-overview"],"room":false,"note":"","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/대릉원","nw":false},{"k":"안동-하회마을","cid":"894027","n":"안동 하회마을","x":128.5283033573,"y":36.5506160344,"t":"12","ai":["serpapi/google-ai-overview","anthropic/claude-haiku-5.5","google/gemini-3.5-flash-lite","openai/gpt-6-luna"],"room":false,"note":"","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/안동-하회마을","nw":false},{"k":"첨성대","cid":"126207","n":"첨성대","x":129.2185345378,"y":35.8343303427,"t":"12","ai":["google/gemini-3.5-flash-lite","anthropic/claude-haiku-5.5","openai/gpt-6-luna"],"room":false,"note":"","diaper":true,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/첨성대","nw":false},{"k":"황리단길","cid":"2658227","n":"황리단길","x":129.2099537059,"y":35.8374082975,"t":"12","ai":["google/gemini-3.5-flash-lite","serpapi/google-ai-overview","openai/gpt-6-luna"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/황리단길","nw":false},{"k":"대구-아쿠아리움","cid":"2553566","n":"대구 아쿠아리움","x":128.6294331887,"y":35.8780223471,"t":"14","ai":["anthropic/claude-haiku-5.5","serpapi/naver-ai-overview"],"room":true,"note":"8층","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/대구-아쿠아리움","nw":false},{"k":"월영교","cid":"988449","n":"월영교","x":128.7609,"y":36.5767,"t":"12","ai":["serpapi/naver-ai-overview","openai/gpt-6-luna"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/월영교","nw":false},{"k":"주왕산-국립공원","cid":"126020","n":"주왕산 국립공원","x":129.1420635276,"y":36.3938722944,"t":"12","ai":["google/gemini-3.5-flash-lite","serpapi/naver-ai-mode"],"room":false,"note":"","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/주왕산-국립공원","nw":false},{"k":"대구미술관","cid":"1856967","n":"대구미술관","x":128.674338725,"y":35.8270264721,"t":"14","ai":["serpapi/naver-ai-overview"],"room":true,"note":"","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/대구미술관","nw":false},{"k":"병산서원","cid":"126227","n":"병산서원","x":128.5528129272,"y":36.5402566465,"t":"12","ai":["openai/gpt-6-luna"],"room":false,"note":"","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/병산서원","nw":false},{"k":"영일대-해수욕장","cid":"127698","n":"영일대 해수욕장","x":129.3779,"y":36.055,"t":"12","ai":["serpapi/google-ai-overview"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/영일대-해수욕장","nw":false},{"k":"울진-아쿠아리움","cid":"2714724","n":"울진 아쿠아리움","x":129.4010877813,"y":36.9687024245,"t":"14","ai":["anthropic/claude-haiku-5.5"],"room":true,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/울진-아쿠아리움","nw":false},{"k":"월정교","cid":"2603509","n":"월정교","x":129.2181,"y":35.8293,"t":"12","ai":["google/gemini-3.5-flash-lite"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/월정교","nw":false}]}</script>
     <script type="module" src="/baby.js"></script>
   </body>
 </html>

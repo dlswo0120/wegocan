@@ -165,10 +165,10 @@ button:disabled {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: 0 16px;
   min-height: 52px;
-  padding-top: 10px;
-  padding-bottom: 10px;
+  padding-top: 8px;
+  padding-bottom: 4px;
 }
 
 .site-brand {
@@ -1421,6 +1421,7 @@ button:disabled {
   .road-rider.anim-unknown .rider-bubble,
   .milestone-marker.anim-blocked,
   .wave-rider .rider-wheel,
+  .band-rider .rider-wheel,
   .wave-rider.anim-partial {
     animation: none !important;
   }
@@ -1609,7 +1610,7 @@ mark.hl {
 }
 
 .stop-ask-copy {
-  min-height: 36px;
+  min-height: 40px;
   padding: 4px 12px;
   border: 1px solid var(--ink);
   border-radius: 999px;
@@ -1690,10 +1691,10 @@ mark.hl {
   background-color: var(--marker);
 }
 
-.plan-form { padding: 4px 0 20px; border-bottom: 1px solid var(--line); }
-.plan-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.plan-form { padding: 0 0 8px; border-bottom: 1px solid var(--line); }
+.plan-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin-bottom: 4px; }
+.plan-times .field-label { margin-bottom: 2px; }
 .plan-field { display: block; min-width: 0; }
-.plan-field--wide { margin-bottom: 16px; }
 
 .plan-field input,
 .plan-field select {
@@ -1701,8 +1702,8 @@ mark.hl {
   align-items: center;
   width: 100%;
   min-width: 0;
-  height: 48px;
-  line-height: 46px;
+  height: 44px;
+  line-height: 42px;
   margin: 0;
   padding: 0 12px;
   border: 1px solid var(--ink);
@@ -1716,7 +1717,7 @@ mark.hl {
   appearance: none;
 }
 
-.plan-field input::-webkit-date-and-time-value { margin: 0; text-align: left; line-height: 46px; }
+.plan-field input::-webkit-date-and-time-value { margin: 0; text-align: left; line-height: 42px; }
 
 .plan-field select {
   padding-right: 36px;
@@ -1727,27 +1728,7 @@ mark.hl {
   background-position: right 14px center;
 }
 
-.plan-set { margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
-.plan-set legend { padding: 0; }
-.pick-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.pick { position: relative; }
-.pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-
-.pick span {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 6px 13px;
-  border: 1px solid var(--ink);
-  border-radius: 9999px;
-  font-size: var(--text-small);
-  font-weight: 500;
-}
-
-.pick input:checked + span { background-color: var(--ink); color: var(--paper); font-weight: 700; }
-.pick input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
-
-.plan-result { padding: 20px 0 8px; }
+.plan-result { padding: 10px 0 8px; }
 .plan-result .section-heading { margin-bottom: 6px; scroll-margin-top: 12px; outline: none; }
 
 .plan-note {
@@ -1758,50 +1739,120 @@ mark.hl {
   font-size: var(--text-small);
 }
 
-/* 하루 띠: 검은 길 위의 번호가 장소, 노란 점이 수유 */
-.day-band { position: relative; height: 96px; margin: 18px 22px 8px; }
-.day-band-track { position: relative; height: 28px; border-radius: 14px; background-color: var(--line); }
+/* 하루 물결 길: 번호가 장소, 노란 표시가 수유, 유모차는 첫 수유까지 굴러감 */
+.day-band { position: relative; margin: 2px 0 6px; }
+.day-band-road { position: relative; height: 56px; }
+.day-band-road svg { overflow: visible; }
+.day-band-road > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 .day-band-stop {
   position: absolute;
-  top: 0;
-  height: 28px;
-  border-radius: 14px;
-  background-color: var(--road);
-  color: var(--white);
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background-color: var(--white);
   font-size: var(--text-small);
   font-weight: 700;
-  line-height: 28px;
-  padding-left: 10px;
+  line-height: 22px;
+  text-align: center;
 }
 
-.day-band-feed {
+.day-band-feed { position: absolute; z-index: 2; width: 0; height: 0; }
+
+/* 길에 꽂힌 노란 깃발 */
+.day-band-feed::before { content: ''; position: absolute; left: -1px; bottom: 0; width: 2px; height: calc(var(--lift) + 4px); background-color: var(--ink); }
+
+.day-band-feed b {
   position: absolute;
-  top: 32px;
-  width: 60px;
-  margin-left: -30px;
-  padding-top: 24px;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.35;
-  text-align: center;
+  left: -1px;
+  bottom: var(--lift);
+  padding: 0 7px;
+  border: 2px solid var(--ink);
+  border-radius: 0 7px 7px 0;
+  background-color: var(--marker);
+  font-size: var(--text-small);
+  line-height: 22px;
   font-variant-numeric: tabular-nums;
 }
 
-.day-band-feed::before {
-  content: '';
+.day-band-feed--left b { left: auto; right: -1px; border-radius: 7px 0 0 7px; }
+.day-band-feed--no b { background-color: var(--blocked-tint); border-color: var(--blocked); }
+
+.band-rider {
   position: absolute;
-  top: 0;
-  left: 50%;
-  width: 20px;
-  height: 20px;
-  margin-left: -10px;
+  z-index: 3;
+  width: 38px;
+  height: 38px;
+  margin: -40px 0 0 -42px; /* 깃발 왼쪽, 길 위에 서 있음 */
+  padding: 5px;
   border: 2px solid var(--ink);
   border-radius: 50%;
-  background-color: var(--marker);
+  background-color: var(--paper);
 }
 
-.day-band-feed--no::before { background-color: var(--white); border-color: var(--blocked); }
+.band-rider-svg { display: block; width: 100%; height: 100%; }
+.band-rider.is-rolling .rider-wheel { transform-box: fill-box; transform-origin: center; animation: wheel-spin 0.45s linear infinite; }
+
+.day-band-names { position: relative; height: 38px; margin-top: 8px; }
+
+.day-band-names span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* 실제로 먹인 시각 */
+.plan-feed .plan-fed { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.plan-feed .plan-fed span { width: 100%; font-size: var(--text-small); }
+.plan-fed button { min-height: 40px; padding: 6px 12px; border: 1px solid var(--ink); border-radius: 999px; background-color: var(--paper); font-size: var(--text-small); font-weight: 700; }
+.plan-fed .plan-fed-now { width: 100%; min-height: 48px; border-width: 2px; border-radius: 10px; background-color: var(--ink); color: var(--paper); font-size: var(--text-body); }
+.plan-note--ok { background-color: var(--pass-tint); }
+.new-tag { display: inline-block; padding: 0 7px; border: 1px solid var(--pass); border-radius: 999px; color: var(--pass); font-size: 13px; font-weight: 700; vertical-align: 2px; white-space: nowrap; }
+
+/* 저장된 코스 */
+.saved-course { margin-bottom: 14px; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 12px; background-color: var(--white); }
+.saved-course .field-label { margin-bottom: 2px; }
+.saved-title { margin: 0; font-size: var(--text-sub); font-weight: 700; line-height: 1.4; }
+.saved-desc { margin: 0 0 8px; font-size: var(--text-small); color: var(--ink-muted); }
+.saved-row { display: flex; align-items: center; gap: 16px; }
+.saved-row .inline-btn--marker { margin: 0; }
+
+/* AI가 부른 순서 */
+.order-fact { padding: 24px 0; border-bottom: 1px solid var(--line); }
+.order-bar { height: 18px; margin: 4px 0 14px; border: 2px solid var(--ink); border-radius: 9px; background-color: var(--white); overflow: hidden; }
+.order-bar span { display: block; height: 100%; border-right: 2px solid var(--ink); background-color: var(--marker); }
+.order-example { margin: 16px 0; }
+.order-label { margin: 10px 0 4px; font-size: var(--text-small); font-weight: 700; color: var(--blocked); }
+.order-label--good { color: var(--pass); }
+.order-line { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 6px solid var(--road); }
+.order-line li { padding: 3px 0; }
+.order-line a { font-weight: 700; }
+.order-time { font-size: var(--text-small); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.order-feed { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; font-size: var(--text-small); font-weight: 700; }
+.order-feed--ok { background-color: var(--marker); }
+.order-feed--no { background-color: var(--blocked-tint); color: var(--blocked); }
+
+.again-list { margin: 0; padding-left: 18px; }
+.again-list li { margin-bottom: 8px; }
+.question-index--short { margin-top: 14px; }
+.hero-section--tight { padding-top: 10px; padding-bottom: 8px; }
+.hero-section--tight .page-lead { line-height: 1.4; }
+#baby-app .question-section { padding-bottom: 4px; }
+#baby-app .question-scroller { padding-bottom: 4px; }
+.hero-section--tight .page-title { margin-bottom: 6px; }
+.plan-more { margin-bottom: 14px; }
+.plan-more summary { display: inline-flex; align-items: center; min-height: 40px; font-size: var(--text-small); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 .plan-list { position: relative; list-style: none; margin: 0; padding: 0; }
 
@@ -1848,7 +1899,7 @@ mark.hl {
 
 .plan-actions { padding: 16px 0 20px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .plan-cal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: end; margin-bottom: 6px; }
-.plan-cal .next-action-btn { text-decoration: none; min-height: 48px; }
+.plan-cal .next-action-btn { text-decoration: none; min-height: 44px; }
 .plan-actions .next-actions-grid { margin-top: 12px; }
 .plan-actions .next-actions-grid [hidden] + .next-action-btn { grid-column: 1 / -1; }
 
