@@ -2,10 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { makePlan, cleanInput, roomNote, parseHm, hm, travel, km, toQuery, briefing, icsPlan, regionOf, GAPS, HOURS, REGIONS, stays } from '../src/lib/plan.mjs';
+import { makePlan, refeed, cleanInput, roomNote, parseHm, hm, travel, km, toQuery, briefing, icsPlan, regionOf, GAPS, HOURS, REGIONS, stays } from '../src/lib/plan.mjs';
 import { planHtml, headline, womenOnly } from '../src/lib/planview.mjs';
 import { babyRegions } from '../src/lib/baby.js';
 import { weekLabel } from '../src/lib/html.js';
+import { orderFact } from '../src/lib/order.js';
 
 const P = (k, x, y, o = {}) => ({ k, n: k, x, y, t: '14', ai: ['a'], room: true, note: '1층', diaper: true, rent: true, long: false, g: 'https://www.genrank.com/', ...o });
 const near = [P('가', 127, 37.5), P('나', 127.01, 37.5, { room: false, note: '' }), P('다', 127.02, 37.51), P('라', 127.05, 37.52)];
@@ -41,7 +42,7 @@ test('F05 갈 곳이 없거나 수유실이 없으면 됐다고 하지 않는다
 });
 test('F06 이름에 든 특수문자가 화면과 달력에서 새지 않는다', () => {
   const plan = makePlan([P('<img src=x onerror=1>', 127, 37.5, { note: '"&<b>' })], {});
-  assert.doesNotMatch(planHtml(plan, { region: '<b>', models: {} }), /<img|<b>/);
+  assert.doesNotMatch(planHtml(plan, { region: '<i>', models: {} }), /<img|<i>|&<b>/);
   const ics = icsPlan(makePlan([P('a;b,c', 127, 37.5)], {}), '서울', '2026-12-27'); assert.match(ics, /a\\;b\\,c/);
 });
 test('F07 권역 이름이 주소와 맞는다', () => {
@@ -143,4 +144,32 @@ test('F15 달력: 다른 장소의 일정은 번호가 다르고, 같은 코스�
 });
 test('F14 공유 글: 코스의 시각·장소·수유가 모두 있고 출처와 한계를 밝힌다', { skip }, () => {
   for (const r of regions) { const plan = makePlan(r.places, {}); const t = briefing(plan, r.name, weekLabel(site.week)); for (const s of plan.stops) assert.ok(t.includes(`${hm(s.arrive)}~${hm(s.leave)} ${s.p.n}`)); for (const f of plan.feeds) assert.ok(t.includes(`${hm(f.at)} 수유`)); assert.match(t, /출처: GenRank\.com/); assert.match(t, /어림/); assert.doesNotMatch(t, /(\S+) \1(?![가-힣0-9])/, '같은 말 두 번'); assert.match(t, /쉬는 날/); }
+});
+test('F16 실제로 먹인 시각을 넣으면: 지난 일정은 그대로, 남은 수유는 간격에 맞고, 끝나는 시간을 지킨다', { skip }, (t) => {
+  let n = 0; let miss = 0;
+  for (const r of regions) for (const raw of [{}, { gap: 120, hours: 8 }, { gap: 150, at: 660, last: 630 }]) {
+    const base = makePlan(r.places, raw);
+    for (let i = 0; i < base.feeds.length; i++) for (const d of [-45, -15, 15, 30, 60]) {
+      const p = refeed(r.places, base, i, base.feeds[i].at + d); n++; if (p.miss > base.miss) miss++;
+      const si = base.stops.findIndex((s) => s.feeds.includes(base.stops.flatMap((x) => x.feeds)[i]));
+      assert.deepEqual(p.stops.slice(0, si + 1).map((s) => [s.p.k, s.arrive]), base.stops.slice(0, si + 1).map((s) => [s.p.k, s.arrive]), '지난 일정');
+      assert.ok(p.feeds[i].fed && p.feeds[i].at >= p.stops[si].arrive && p.feeds[i].at + 25 <= p.stops[si].leave);
+      for (let k = i + 1; k < p.feeds.length; k++) { const w = p.feeds[k].at - p.feeds[k - 1].at; if (p.feeds[k].ok) assert.ok(w >= p.input.gap - 45 && w <= p.input.gap + 20, `${r.name} 간격 ${w}`); }
+      assert.equal(p.nextFeed, p.feeds.at(-1).at + p.input.gap); assert.ok(p.nextFeed > p.end, '빠뜨린 수유');
+      assert.ok(p.end <= Math.max(p.limit, p.stops[si].leave)); assert.equal(new Set(p.stops.map((s) => s.p.k)).size, p.stops.length);
+      for (let k = si + 1; k < p.stops.length; k++) assert.equal(p.stops[k].arrive, p.stops[k - 1].leave + travel(p.stops[k - 1].p, p.stops[k].p).min);
+      const again = makePlan(r.places, Object.fromEntries(new URLSearchParams(toQuery(p.input))));
+      if (i === 0) assert.deepEqual(again.stops.map((s) => [s.p.k, s.arrive, s.leave]), p.stops.map((s) => [s.p.k, s.arrive, s.leave]), '주소로 다시 열기');
+    }
+  }
+  t.diagnostic(`${n}가지 중 수유실을 더 놓친 것 ${miss}`); assert.ok(miss / n < 0.1, `${miss}/${n}`);
+});
+test('F17 "AI가 부른 순서" 숫자: 따로 센 값과 같고, 순서만 바꾼 코스는 같은 장소다', { skip }, () => {
+  const f = orderFact(site, regions);
+  assert.equal(f.feeds, f.rows.reduce((n, r) => n + r.feeds, 0)); assert.equal(f.models.reduce((n, m) => n + m.ok, 0), f.ok); assert.ok(f.ok <= f.best && f.best <= f.feeds);
+  for (const r of f.rows) { assert.deepEqual(r.re.map((p) => p.k).sort(), r.asIs.map((p) => p.k).sort()); const a = site.questions.find((q) => q.slug === r.q).answers.find((x) => x.modelName === r.model); const cids = a.places.map((k) => site.places[k].match.contentid); const idx = r.asIs.map((p) => cids.indexOf(p.cid)); assert.deepEqual(idx, [...idx].sort((x, y) => x - y), 'AI가 부른 순서'); assert.ok(idx.every((i) => i >= 0)); }
+  // 따로 세기: 코스를 다시 걸어 보고 수유 시각에 있던 곳을 직접 봅니다
+  let ok = 0; for (const r of f.rows) { let t = 600; let prev = null; const st = r.asIs.map((p) => { const a = t + (prev ? travel(prev, p).min : 0); t = a + (p.long ? 180 : 90); prev = p; return [p.room, a, t]; }); for (const d of [720, 900]) if (d <= t && st.some(([room, a, l]) => room && a - 15 <= d && l >= d - 20)) ok++; }
+  assert.equal(ok, f.ok);
+  if (f.example) { assert.equal(f.example.before.flatMap((s) => s.feeds).filter((x) => x.ok).length, f.example.ok); assert.equal(f.example.after.flatMap((s) => s.feeds).filter((x) => x.ok).length, f.example.best); }
 });

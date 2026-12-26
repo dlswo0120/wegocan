@@ -5,7 +5,8 @@
 import { readFileSync } from 'node:fs';
 import { esc, VERDICT_TEXT, PARTY_TEXT, weekLabel } from './lib/html.js';
 import { babyRegions } from './lib/baby.js';
-import { renderBaby, placeCourseLink } from './baby.js';
+import { renderBaby, placeCourseLink, orderSection } from './baby.js';
+import { orderFact } from './lib/order.js';
 
 const PARTIES = ['baby', 'wheelchair', 'elder'];
 const PARTY_WITH = { baby: '아기와 함께', wheelchair: '휠체어로', elder: '어르신과' };
@@ -63,7 +64,7 @@ function fill(tpl, vars) {
 
 // ---------- 공통 조각 ----------
 
-function head({ title, description, path, ogImage, site }) {
+function head({ title, description, path, ogImage, site, headExtra = '' }) {
   const url = `${site.origin}${path}`;
   return `<!doctype html>
 <html lang="ko">
@@ -82,13 +83,13 @@ function head({ title, description, path, ogImage, site }) {
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#F6F1E7" />
     <link rel="stylesheet" href="/fonts/pretendard.css" />
-    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/style.css" />${headExtra ? `\n    ${headExtra}` : ''}
   </head>`;
 }
 
 const NAV = [
-  ['course', '/', '코스 굴러가기'],
-  ['baby', '/baby/', '수유 시간 코스'],
+  ['home', '/', '수유 시간 코스'],
+  ['course', '/roll/', '굴러가기'],
   ['questions', '/q/', '질문별 비교'],
   ['facts', '/facts/', '사실'],
   ['about', '/about/', '소개'],
@@ -111,7 +112,8 @@ function footer(site) {
         <p class="source">출처: <a href="${GENRANK_HOME}">GenRank.com</a> (${esc(weekLabel(site.week))}) · <a href="https://www.data.go.kr">한국관광공사 무장애 여행 정보</a></p>
         <p>AI 추천은 GenRank.com이 매주 같은 질문을 AI 6곳에 물어 모은 답입니다. 무장애 기록은 한국관광공사가 공개한 정보를 그대로 씁니다.</p>
         <div class="site-footer-links">
-          <a href="/baby/">수유 시간 코스</a>
+          <a href="/baby/">지역별 수유실</a>
+          <a href="/roll/">AI 코스 굴러가기</a>
           <a href="/q/">질문별 비교</a>
           <a href="/facts/">사실과 센 방법</a>
           <a href="/about/">판정 규칙과 소개</a>
@@ -120,8 +122,8 @@ function footer(site) {
     </footer>`;
 }
 
-function shell({ meta, site, ctx, active, main, scripts = '' }) {
-  return `${head({ ...meta, site: ctx })}
+function shell({ meta, site, ctx, active, main, scripts = '', headExtra = '' }) {
+  return `${head({ ...meta, site: ctx, headExtra })}
   <body>
     <a class="skip-link" href="#main-content">본문으로 바로 가기</a>
     ${header(active)}
@@ -253,9 +255,9 @@ function renderIndex(site, ctx) {
 
   const vars = {
     HEAD: head({
-      title: '우리 같이 갈 수 있나요? — AI가 추천한 가족 나들이 장소, 아기랑 가도 괜찮을까',
+      title: 'AI가 추천한 가족 나들이 코스, 아기랑 가도 괜찮을까 | 우리 같이 갈 수 있나요?',
       description: `AI 6곳이 추천한 가족 나들이 장소에 유모차로 들어갈 수 있는지, 수유실과 기저귀 교환대가 있는지 한국관광공사 무장애 여행 정보로 확인합니다. ${weekLabel(site.week)}.`,
-      path: '/', ogImage: '/og/index.png', site: ctx,
+      path: '/roll/', ogImage: '/og/roll.png', site: ctx,
     }),
     HEADER: header('course'),
     APP_ATTRS: `data-question="${esc(q.slug)}" data-party="${party}" data-model="${esc(answer.model)}"`,
@@ -326,7 +328,7 @@ function renderQuestion(q, site, ctx) {
       <section aria-labelledby="table-heading">
         <div class="course-toolbar">
           <h2 id="table-heading" class="section-heading heading-flush">추천 장소와 일행별 판정</h2>
-          <a class="course-toolbar-link" href="/?q=${esc(q.slug)}">이 질문으로 굴러가기</a>
+          <a class="course-toolbar-link" href="/roll/?q=${esc(q.slug)}">이 질문으로 굴러가기</a>
         </div>
         <p class="page-lead mb-14">아기와 함께 ${countLine(q.summary.baby)} · 휠체어 ${countLine(q.summary.wheelchair)} · 어르신 ${countLine(q.summary.elder)}. 장소 이름을 누르면 무장애 기록 전체를 볼 수 있어요.</p>
         <p class="legend-strip" aria-label="판정 기호 안내">
@@ -458,7 +460,7 @@ function renderPlace(p, site, ctx, regions) {
         <ul class="source-list">
           ${qs.map((q) => `<li><a href="/q/${esc(q.slug)}/">${esc(q.text)}</a><br />${esc(q.answers.filter((a) => a.places.includes(p.key)).map((a) => a.modelName).join(' · '))}</li>`).join('\n          ')}
         </ul>
-        <div class="stop-meta mt-10"><span>${esc(weekLabel(site.week))}</span><span aria-hidden="true">·</span><a href="/">코스 굴러가기로 돌아가기</a></div>
+        <div class="stop-meta mt-10"><span>${esc(weekLabel(site.week))}</span><span aria-hidden="true">·</span><a href="/roll/">AI 코스 굴러가기</a></div>
       </section>
       </div>`;
   const okBaby = (p.baby || []).filter((c) => c.ok).map((c) => c.label);
@@ -473,6 +475,17 @@ function renderPlace(p, site, ctx, regions) {
 }
 
 // ---------- 사실 ----------
+
+function orderBlock(site, ctx) {
+  const o = ctx.order;
+  if (!o?.feeds) return '';
+  return `<div id="order">${orderSection(o, site, { link: false })}
+        <div class="table-wrap mt-14"><table class="data-table"><caption class="sr-only">AI별로 부른 순서대로 다녔을 때</caption>
+          <thead><tr><th scope="col">AI 서비스</th><th scope="col" class="num-col">코스</th><th scope="col" class="num-col">수유실에 맞은 수유</th><th scope="col" class="num-col">순서만 바꾸면</th></tr></thead>
+          <tbody>${o.models.map((m) => `<tr><td>${esc(m.model)}</td><td class="num-col">${m.courses}</td><td class="num-col">${m.feeds}번 중 ${m.ok}번</td><td class="num-col">${m.best}번</td></tr>`).join('')}</tbody>
+        </table></div>
+        <p class="fact-body mt-10">센 방법: 이번 주 국내 나들이 질문 ${site.questions.length}개의 답에서, 아기와 함께 통과이고 같은 권역인 곳을 AI가 부른 순서대로 이었습니다. 10시에 시작해 16시까지, 한 곳에 90분(놀이공원처럼 오래 있는 곳은 180분) 머뭅니다. 낮 12시와 오후 3시 수유를 45분 당기거나 15분 늦춰서 수유실 기록이 있는 곳에 있으면 맞은 것으로 셌습니다. 두 곳 이상 이어지는 코스만 셌고, 이동 시간은 직선거리로 어림했습니다. 머무는 시간이나 수유 시각을 달리 잡으면 숫자도 달라집니다.</p></div>`;
+}
 
 function renderFacts(site, ctx) {
   const s = site.stats;
@@ -527,6 +540,7 @@ function renderFacts(site, ctx) {
         <h1 class="page-title">데이터에서 찾은 사실</h1>
         <p class="page-lead">${esc(weekLabel(from).replace(' 측정', ''))}부터 ${esc(md(site.week))}까지 매주 측정한, 국내 나들이 질문 ${site.questions.length}개에 AI 6곳이 한 답을 한국관광공사 무장애 여행 정보와 대조해 센 숫자입니다.</p>
       </section>
+      ${orderBlock(site, ctx)}
       ${facts.map((f) => `<article class="fact-item">
         <p class="fact-number">${esc(f.number)}</p>
         <h2 class="fact-title">${esc(f.title)}</h2>
@@ -643,8 +657,10 @@ export function weeklyIcs(site, ctx) {
 export function renderSite(site, ctx) {
   const files = {};
   const regions = babyRegions(site);
+  const family = new Set((site.stats.baby?.questions || []).map((x) => x.slug));
+  ctx = { ...ctx, order: orderFact(site, regions), familyQuestions: site.questions.filter((q) => family.has(q.slug)) };
   Object.assign(files, renderBaby(regions, site, ctx, shell));
-  files['index.html'] = renderIndex(site, ctx);
+  files['roll/index.html'] = renderIndex(site, ctx);
   files['q/index.html'] = renderQuestionIndex(site, ctx);
   for (const q of site.questions) {
     files[`q/${q.slug}/index.html`] = renderQuestion(q, site, ctx);
@@ -657,7 +673,7 @@ export function renderSite(site, ctx) {
     meta: { title: '찾는 페이지가 없어요 | 우리 같이 갈 수 있나요?', description: '주소가 바뀌었거나 이번 주 측정에서 빠진 장소일 수 있어요.', path: '/404.html', ogImage: '/og/index.png' },
     site, ctx, active: '',
     main: `      <section class="hero-section"><h1 class="page-title">찾는 페이지가 없어요</h1><p class="page-lead">주소가 바뀌었거나, 이번 주 AI 답에서 빠진 장소일 수 있어요.</p></section>
-      <p><a class="inline-btn" href="/">코스 굴러가기로 가기</a></p>`,
+      <p><a class="inline-btn" href="/">첫 화면으로 가기</a></p>`,
   });
   files['genrank-weekly.ics'] = weeklyIcs(site, ctx);
   files['data/meta.json'] = JSON.stringify({ week: site.week, nextWeek: site.nextWeek, builtAt: ctx.builtAt });

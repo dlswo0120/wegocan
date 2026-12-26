@@ -43,7 +43,8 @@ const og = (path, spec) => {
   writeFileSync(file, ogPng({ foot, ...spec }));
 };
 const date = site.questions.find((q) => /가족이 가기 좋은 명소/.test(q.text)) || site.questions[0];
-og('index.png', { kicker: 'AI가 추천한 가족 나들이 장소', title: '아기랑 같이 갈 수 있나요?', counts: date?.summary.baby });
+og('index.png', { kicker: '수유 시간에 맞춘 아기 나들이 코스', title: '다음 수유 때, 우리는 어디에 있을까요?' });
+og('roll.png', { kicker: 'AI가 추천한 가족 나들이 장소', title: '아기랑 같이 갈 수 있나요?', counts: date?.summary.baby });
 og('facts.png', { kicker: '데이터에서 찾은 사실', title: `AI 답 ${site.stats.historyAnswers}개, "휠체어"를 말한 답은 ${site.stats.wordTotals?.['휠체어'] || 0}개` });
 og('about.png', { kicker: '판정 규칙', title: '정보가 없으면 막힘이 아니라 모름입니다' });
 og('baby/index.png', { kicker: '수유 시간에 맞춘 아기 나들이', title: '다음 수유 때, 우리는 어디에 있을까요?' });

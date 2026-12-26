@@ -38,10 +38,10 @@ async def main():
         T = lambda q=pg: q.inner_text('#course-toolbar-title')
 
         # ---- 화면 크기
-        await pg.goto(B + '/'); first = await pg.get_attribute('.stop-place-name a', 'href')
+        await pg.goto(B + '/roll/'); first = await pg.get_attribute('.stop-place-name a', 'href')
         slugs = await pg.evaluate("fetch('/q/').then(r=>r.text()).then(t=>[...new Set([...t.matchAll(/href=\"\\/q\\/([^\"/]+)\\//g)].map(m=>m[1]))])")
         bad = []
-        pages = ['/', '/?view=result', '/q/', f'/q/{slugs[0]}/', first, '/facts/', '/about/', '/404.html', '/baby/'] + [f'/baby/{r}/' for r in REGIONS]
+        pages = ['/', '/roll/', '/roll/?view=result', '/q/', f'/q/{slugs[0]}/', first, '/facts/', '/about/', '/404.html', '/baby/'] + [f'/baby/{r}/' for r in REGIONS]
         for w, h in VIEWS:
             v = watch(await b.new_page(viewport={'width': w, 'height': h}))
             for path in pages:
@@ -66,7 +66,7 @@ async def main():
         bad = []; n = 0
         for s in slugs:
             d = await pg.evaluate("s=>fetch('/data/q/'+s+'.json').then(r=>r.json())", s)
-            await pg.goto(f'{B}/?q={s}')
+            await pg.goto(f'{B}/roll/?q={s}')
             await pg.wait_for_function("t=>document.querySelector('#course-toolbar-title').textContent.startsWith(t)", arg=d['text'], timeout=8000)
             got = await pg.evaluate("""async()=>{const out=[];for(const c of ['baby','wheelchair','elder']){document.querySelector(`[data-companion=${c}]`).click();
               for(const t of document.querySelectorAll('.ai-tab')){if(t.disabled){out.push([c,t.dataset.modelId,null]);continue}t.click();
@@ -92,13 +92,13 @@ async def main():
 
         # ---- 첫 HTML과 스크립트 화면
         nojs = await (await b.new_context(java_script_enabled=False, viewport={'width': 375, 'height': 667})).new_page()
-        await nojs.goto(B + '/'); J = "[...document.querySelectorAll('.stop-item')].map(e=>e.innerText.replace(/\\s+/g,' '))"
+        await nojs.goto(B + '/roll/'); J = "[...document.querySelectorAll('.stop-item')].map(e=>e.innerText.replace(/\\s+/g,' '))"
         a = [re.sub(r'\s+', ' ', t) for t in await nojs.locator('.stop-item').all_inner_texts()]
-        await pg.goto(B + '/'); await pg.wait_for_timeout(300); c2 = await pg.evaluate(J)
+        await pg.goto(B + '/roll/'); await pg.wait_for_timeout(300); c2 = await pg.evaluate(J)
         tc('B03', '자바스크립트를 꺼도 같은 코스가 보임(검색 노출)', [x.strip() for x in a] == [x.strip() for x in c2], next(((x, y) for x, y in zip(a, c2) if x.strip() != y.strip()), (len(a), len(c2))))
 
         # ---- 굴러가기
-        await pg.goto(B + '/'); await pg.click('#btn-roll'); await pg.wait_for_timeout(700)
+        await pg.goto(B + '/roll/'); await pg.click('#btn-roll'); await pg.wait_for_timeout(700)
         t1 = await pg.inner_text('#btn-roll'); await pg.click('#btn-roll'); t2 = await pg.inner_text('#btn-roll'); y1 = await pg.inner_text('#sticky-status-line'); await pg.wait_for_timeout(1500)
         still = not await pg.is_visible('#sticky-actions-wrap')
         tc('B04', '굴러가는 중 멈추고, 멈춘 채로 있음', t1 == '잠시 멈추기' and t2 == '굴러가기' and still, (t1, t2))
@@ -115,7 +115,7 @@ async def main():
             for a_ in j['answers']: a_['places'] = k[:4]
             await route.fulfill(json=j)
         chip = await pg.get_attribute('[data-question-slug]:nth-child(2)', 'data-question-slug')
-        await pg.route('**/data/q/*.json', fake); await pg.goto(B + f'/?q={chip}'); await pg.wait_for_timeout(500)
+        await pg.route('**/data/q/*.json', fake); await pg.goto(B + f'/roll/?q={chip}'); await pg.wait_for_timeout(500)
         await pg.click('#btn-roll')
         for _ in range(20):
             await pg.wait_for_timeout(300)
@@ -127,7 +127,7 @@ async def main():
         # ---- 공유
         seen = []
         for q, party, ai, mode in [(slugs[1], 'baby', '', ''), (slugs[1], 'wheelchair', '', 'pass'), (chip, 'elder', 'openai/gpt-6-luna', '')]:
-            await pg.goto(f'{B}/?q={q}&party={party}&ai={ai}' + (f'&mode={mode}' if mode else '')); await pg.wait_for_timeout(600)
+            await pg.goto(f'{B}/roll/?q={q}&party={party}&ai={ai}' + (f'&mode={mode}' if mode else '')); await pg.wait_for_timeout(600)
             await roll(pg); before = (await T(), await pg.locator('.stop-item h3').all_inner_texts())
             await pg.click('#btn-action-share'); await pg.wait_for_timeout(200); t = await clip(); url = t.strip().split('\n')[-1]
             q2 = watch(await ctx.new_page()); await q2.goto(url); await q2.wait_for_timeout(900)
@@ -136,66 +136,65 @@ async def main():
             seen.append((before == after, await q2.is_visible('#sticky-actions-wrap'), top, all(nm in t for nm in before[1]), 'view=result' in url)); await q2.close()
         tc('B09', '공유 링크를 열면 같은 코스의 결과 화면이 요약부터 보임', all(x[0] and x[1] and abs(x[2][0]) < 5 and x[2][1] and x[3] and x[4] for x in seen), seen)
         c3 = await b.new_context(viewport={'width': 375, 'height': 667}); await c3.add_init_script("navigator.share=d=>{window.__s=d;return Promise.reject(new DOMException('x','AbortError'))}")
-        s3 = watch(await c3.new_page()); await s3.goto(B + '/?view=result'); await s3.wait_for_timeout(600); await s3.click('#btn-action-share'); d = await s3.evaluate('window.__s')
+        s3 = watch(await c3.new_page()); await s3.goto(B + '/roll/?view=result'); await s3.wait_for_timeout(600); await s3.click('#btn-action-share'); d = await s3.evaluate('window.__s')
         tc('B10', '휴대폰 공유 창: 글과 주소를 따로 넘기고, 닫아도 오류 없음', d and '나들이 브리핑' in d['text'] and d['url'].endswith('view=result') and 'http' not in d['text'], d)
 
         # ---- 다시 묶기·물어보기·달력·복사
-        await pg.goto(B + '/?party=wheelchair&view=result'); await pg.wait_for_timeout(600); await pg.click('#btn-action-pass-only'); await pg.wait_for_timeout(300)
+        await pg.goto(B + '/roll/?party=wheelchair&view=result'); await pg.wait_for_timeout(600); await pg.click('#btn-action-pass-only'); await pg.wait_for_timeout(300)
         v = await pg.locator('.stop-verdict>span:first-child').all_inner_texts(); names = await pg.locator('.stop-item h3').all_inner_texts()
         await pg.click('#btn-exit-pass-only'); tc('B11', '통과한 곳만 다시 묶기: 모두 통과, 겹침 없음, 원래대로 돌아감', v and set(v) == {'○ 통과'} and len(set(names)) == len(names) and '다시 묶음' not in await T(), (v, names))
-        await pg.goto(B + '/?view=result'); await pg.wait_for_timeout(600); await pg.click('#btn-action-ask'); await pg.wait_for_timeout(200)
+        await pg.goto(B + '/roll/?view=result'); await pg.wait_for_timeout(600); await pg.click('#btn-action-ask'); await pg.wait_for_timeout(200)
         ask = await pg.locator('#ask-place-list a[href^="https://map.naver.com/p/search/"]').count(); await pg.click('#btn-copy-script'); await pg.wait_for_timeout(200); t = await clip(); await pg.keyboard.press('Escape')
         tc('B12', '모름인 곳에 물어보기: 지도 링크, 문장 복사, Esc로 닫힘', ask >= 1 and '유모차' in t and not await pg.is_visible('#ask-panel'), (ask, t))
-        await pg.goto(B + '/?party=wheelchair'); await pg.wait_for_timeout(300); await pg.locator('[data-ask-copy]').first.click(); await pg.wait_for_timeout(200)
+        await pg.goto(B + '/roll/?party=wheelchair'); await pg.wait_for_timeout(300); await pg.locator('[data-ask-copy]').first.click(); await pg.wait_for_timeout(200)
         tc('B13', '카드의 문장 복사는 고른 일행에 맞음', '휠체어로 방문' in await clip())
-        await pg.goto(B + '/?view=result'); await pg.wait_for_timeout(600)
+        await pg.goto(B + '/roll/?view=result'); await pg.wait_for_timeout(600)
         async with pg.expect_download(timeout=5000) as dl: await pg.click('#btn-action-calendar')
         path = await (await dl.value).path(); ics = open(path, encoding='utf-8').read()
         tc('B14', '달력 파일이 열리고 화면은 그대로', 'BEGIN:VEVENT' in ics and 'RRULE:FREQ=WEEKLY' in ics and await pg.is_visible('#sticky-feedback'))
         await pg.goto(B + first); await pg.click('#btn-place-copy-inquiry'); await pg.wait_for_timeout(200)
         tc('B15', '장소 페이지의 문장 복사', await pg.inner_text('#place-copy-feedback') == '복사했어요')
         c4 = await b.new_context(viewport={'width': 375, 'height': 667}); await c4.add_init_script("Object.defineProperty(navigator,'clipboard',{value:undefined});document.execCommand=()=>false")
-        s4 = await c4.new_page(); await s4.goto(B + '/?view=result'); await s4.wait_for_timeout(500); await s4.click('#btn-action-ask'); await s4.click('#btn-copy-script'); await s4.wait_for_timeout(200)
+        s4 = await c4.new_page(); await s4.goto(B + '/roll/?view=result'); await s4.wait_for_timeout(500); await s4.click('#btn-action-ask'); await s4.click('#btn-copy-script'); await s4.wait_for_timeout(200)
         tc('B16', '복사가 막힌 앱에서는 복사했다고 하지 않음', '못했어요' in await s4.inner_text('#ask-copy-feedback'))
 
         # ---- 느림·실패·순서
-        chips = await pg.evaluate("fetch('/').then(r=>r.text()).then(t=>[...t.matchAll(/data-question-slug=\"([^\"]+)/g)].map(m=>m[1]))")
+        chips = await pg.evaluate("fetch('/roll/').then(r=>r.text()).then(t=>[...t.matchAll(/data-question-slug=\"([^\"]+)/g)].map(m=>m[1]))")
         async def slowfirst(route):
             if chips[1] in route.request.url: await asyncio.sleep(1.5)
             await route.continue_()
-        await pg.route('**/data/q/*.json', slowfirst); await pg.goto(B + '/'); await pg.click(f'[data-question-slug="{chips[1]}"]'); await pg.click(f'[data-question-slug="{chips[2]}"]'); await pg.wait_for_timeout(2300)
+        await pg.route('**/data/q/*.json', slowfirst); await pg.goto(B + '/roll/'); await pg.click(f'[data-question-slug="{chips[1]}"]'); await pg.click(f'[data-question-slug="{chips[2]}"]'); await pg.wait_for_timeout(2300)
         tc('B17', '질문을 빠르게 두 번 바꾸면 마지막에 고른 질문이 남음', f'q={chips[2]}' in pg.url and await pg.get_attribute(f'[data-question-slug="{chips[2]}"]', 'aria-pressed') == 'true', pg.url)
-        await pg.goto(B + '/'); await pg.click(f'[data-question-slug="{chips[1]}"]'); await pg.click('[data-companion=elder]'); await pg.wait_for_timeout(2000)
+        await pg.goto(B + '/roll/'); await pg.click(f'[data-question-slug="{chips[1]}"]'); await pg.click('[data-companion=elder]'); await pg.wait_for_timeout(2000)
         tc('B18', '불러오는 중 일행을 바꾸면 보던 코스가 유지됨', 'q=' not in pg.url and 'party=elder' in pg.url, pg.url)
         await pg.unroute('**/data/q/*.json')
         n0 = len(errs)
-        await pg.route('**/data/q/*.json', lambda r: r.abort()); await pg.goto(B + f'/?q={chips[1]}&party=elder&view=result'); await pg.wait_for_timeout(500)
+        await pg.route('**/data/q/*.json', lambda r: r.abort()); await pg.goto(B + f'/roll/?q={chips[1]}&party=elder&view=result'); await pg.wait_for_timeout(500)
         e1 = await pg.is_visible('#state-error'); keep = f'q={chips[1]}' in pg.url; await pg.unroute('**/data/q/*.json'); await pg.click('#btn-retry-fetch'); await pg.wait_for_timeout(900)
         tc('B19', '연결 실패 → 안내와 다시 시도 → 공유받은 결과 화면까지', e1 and keep and not await pg.is_visible('#state-error') and await pg.is_visible('#sticky-actions-wrap'), (e1, keep, pg.url))
         async def slow(route): await asyncio.sleep(5); await route.continue_()
-        await pg.route('**/data/q/*.json', slow); await pg.goto(B + '/'); await pg.click(f'[data-question-slug="{chips[1]}"]'); await pg.wait_for_timeout(4400); s1 = await pg.is_visible('#notice-slow'); await pg.wait_for_timeout(1500)
+        await pg.route('**/data/q/*.json', slow); await pg.goto(B + '/roll/'); await pg.click(f'[data-question-slug="{chips[1]}"]'); await pg.wait_for_timeout(4400); s1 = await pg.is_visible('#notice-slow'); await pg.wait_for_timeout(1500)
         tc('B20', '4초 넘게 느리면 안내, 다 오면 사라짐', s1 and not await pg.is_visible('#notice-slow') and f'q={chips[1]}' in pg.url)
         await pg.unroute('**/data/q/*.json')
-        await pg.goto(B + '/?q=no-such-question&view=result'); await pg.wait_for_timeout(700)
+        await pg.goto(B + '/roll/?q=no-such-question&view=result'); await pg.wait_for_timeout(700)
         tc('B21', '이번 주에 없는 질문 링크: 막다른 화면 대신 안내와 기본 코스', '이번 주 측정에 없어요' in await pg.inner_text('#notice-slow') and await pg.locator('.stop-item').count() > 0 and await pg.is_enabled('#btn-roll'))
         del errs[n0:]  # 일부러 낸 연결 오류
-        await pg.goto(B + '/?party=<script>&ai=zzz&mode=pass&q='); await pg.wait_for_timeout(300)
+        await pg.goto(B + '/roll/?party=<script>&ai=zzz&mode=pass&q='); await pg.wait_for_timeout(300)
         tc('B22', '이상한 주소 값에도 첫 화면이 열림', await pg.locator('.stop-item').count() > 0)
         await pg.clock.install(time='2027-01-02T00:00:00+09:00') if hasattr(pg, 'clock') else None
-        await pg.goto(B + '/'); await pg.clock.run_for(300)
+        await pg.goto(B + '/roll/'); await pg.clock.run_for(300)
         tc('B23', '갱신이 늦으면 지난 자료라고 알림', await pg.is_visible('#notice-stale') and '아직 받지 못했어요' in await pg.inner_text('#notice-stale'))
 
         # ---- 수유 시간 코스
         z = watch(await ctx.new_page()); names = lambda: z.locator('.plan-stop h3').all_inner_texts()
-        async def submit(at=None, last=None, gap=None, hours=None, must=None):
+        async def submit(at=None, last=None, gap=None, hours=None):
             if at: await z.fill('[name=at]', at)
             if last: await z.fill('[name=last]', last)
-            if gap: await z.check(f'[name=gap][value="{gap}"]', force=True)
-            if hours: await z.check(f'[name=hours][value="{hours}"]', force=True)
-            if must is not None: await z.select_option('[name=must]', must)
-            await z.click('#plan-form [type=submit]'); await z.wait_for_timeout(120)
+            if gap: await z.select_option('[name=gap]', str(gap))
+            if hours: await z.select_option('[name=hours]', str(hours))
+            await z.evaluate('document.activeElement.blur()'); await z.wait_for_timeout(120)
         nojs = await b.new_context(java_script_enabled=False, viewport={'width': 375, 'height': 667}); nj = await nojs.new_page(); bad = []
-        norm = lambda t: re.sub(r'\s+', ' ', t.replace('다른 곳으로 바꾸기', '')).strip()
+        norm = lambda t: re.sub(r'\s+', ' ', re.sub('다른 곳으로 바꾸기|먹인 시각이 달랐다면|15분 일찍|15분 늦게', '', t)).strip()
         for r in REGIONS:
             await nj.goto(f'{B}/baby/{r}/'); t0 = norm(await nj.inner_text('#plan-result'))
             await z.goto(f'{B}/baby/{r}/'); await z.wait_for_selector('#plan-actions:not([hidden])'); t1 = norm(await z.inner_text('#plan-result'))
@@ -217,7 +216,7 @@ async def main():
         for _ in range(6):
             n0_ = (await names())[0]; k_ = await z.get_attribute('[data-swap]', 'data-swap'); await z.locator('[data-swap]').first.click(); await z.wait_for_timeout(80); gone.append(n0_)
             if set(gone) & set(await names()) or await z.evaluate('document.activeElement.id') != 'plan-title': bad.append((gone, await names()))
-        await z.select_option('[name=must]', label=await z.evaluate("n=>[...document.querySelectorAll('[name=must] option')].find(o=>o.textContent.startsWith(n)).textContent", gone[0])); await z.click('#plan-form [type=submit]'); await z.wait_for_timeout(100)
+        await z.evaluate("document.querySelector('.plan-more').open=true"); await z.select_option('[name=must]', label=await z.evaluate("n=>[...document.querySelectorAll('[name=must] option')].find(o=>o.textContent.startsWith(n)).textContent", gone[0])); await z.wait_for_timeout(100)
         back = gone[0] in await names(); await z.click('#plan-reset'); await z.wait_for_timeout(80)
         tc('B32', '다른 곳으로 바꾸기: 뺀 곳이 다시 안 나옴, 다시 고르면 돌아옴, 처음 코스로 되돌리기', not bad and back and '?' not in z.url and gone[0] in await names(), (bad[:2], back))
         await submit('10:00', '12:00'); n1 = await z.inner_text('#plan-result'); await z.goto(B + '/baby/seoul/?at=10:00&last=03:00'); n2 = await z.inner_text('#plan-result')
@@ -236,12 +235,12 @@ async def main():
         await z.fill('#plan-date', '2020-01-01'); await z.dispatch_event('#plan-date', 'change'); await z.wait_for_timeout(80)
         b400 = [(await z.request.get(B + '/api/alarm' + q)).status for q in ['', '?region=seoul', '?region=__proto__&date=2027-01-01', '?region=seoul&date=2027-02-31', '?region=seoul&date=2027-01-01%0d%0aX']]
         tc('B36', '달력: 화면과 같은 수유 수와 알림, 지난 날짜 막음, 틀린 요청은 거절', res.status == 200 and 'text/calendar' in res.headers['content-type'] and feeds > 0 and ics.count('BEGIN:VALARM') == feeds and all(x.replace(',', '\\,') in ics.replace('\r\n ', '') for x in n1) and nowdays[0].replace('-', '') in ics and nowdays[0] > nowdays[1] and await z.input_value('#plan-date') == nowdays[0] and b400 == [400] * 5, (res.status, feeds, nowdays, b400))
-        await z.goto(B + '/'); await z.click('.baby-entry'); await z.click('.region-list a[href="/baby/jeju/"]'); await z.locator('.plan-stop h3 a').first.click(); lab = await z.inner_text('.inline-btn--marker'); await z.click('.inline-btn--marker'); await z.wait_for_timeout(200)
+        await z.goto(B + '/roll/'); await z.click('.baby-entry'); await z.click('.question-scroller a[href="/baby/jeju/"]'); await z.locator('.plan-stop h3 a').first.click(); lab = await z.inner_text('.inline-btn--marker'); await z.click('.inline-btn--marker'); await z.wait_for_timeout(200)
         want = await z.evaluate("document.querySelector('[name=must]').selectedOptions[0].textContent.replace(' (수유실 있음)','')")
         tc('B37', '첫 화면 → 지역 → 장소 → 그 장소를 넣은 코스로 이어짐', want in await names() and want in lab, (want, lab, z.url))
-        await z.goto(B + '/baby/seoul/'); await z.focus('[name=gap]:checked'); await z.keyboard.press('ArrowRight'); g = await z.evaluate("document.querySelector('[name=gap]:checked').value"); await z.focus('#plan-form [type=submit]'); await z.keyboard.press('Enter'); await z.wait_for_timeout(100)
+        await z.goto(B + '/baby/seoul/'); await z.focus('[name=gap]'); await z.keyboard.press('ArrowDown'); await z.wait_for_timeout(100); g = await z.input_value('[name=gap]')
         tc('B38', '키보드만으로 간격을 바꾸고 코스를 짬, 결과를 화면 읽기에 알림', g == '210' and 'gap=210' in z.url and '수유' in await z.text_content('#plan-live'), (g, z.url))
-        small = await z.evaluate("[...document.querySelectorAll('button,.question-chip,.pick,input[type=time],input[type=date],select,.stop-meta a')].filter(e=>e.offsetParent&&!e.closest('[hidden]')).map(e=>[e.textContent.trim().slice(0,14),Math.round(e.getBoundingClientRect().height)]).filter(x=>x[1]<(x[0].startsWith('네이버')||x[0].startsWith('GenRank')?20:36))")
+        small = await z.evaluate("[...document.querySelectorAll('button,.question-chip,summary,input[type=time],input[type=date],select,.stop-meta a')].filter(e=>e.offsetParent&&!e.closest('[hidden]')).map(e=>[e.textContent.trim().slice(0,14),Math.round(e.getBoundingClientRect().height)]).filter(x=>x[1]<(x[0].startsWith('네이버')||x[0].startsWith('GenRank')?20:36))")
         tc('B39', '수유 코스에서 누르는 곳 크기', not small, small[:5])
 
         c6 = await b.new_context(viewport={'width': 375, 'height': 667}); st = watch(await c6.new_page()); await st.goto(B + '/baby/seoul/'); h0 = await st.is_visible('#baby-stale')
@@ -250,20 +249,60 @@ async def main():
         tc('B40', '수유 코스도 갱신이 늦으면 지난 자료라고 알리고, 평소에는 알리지 않음', not h0 and not h1 and await st.is_visible('#baby-stale') and '아직 받지 못했어요' in await st.inner_text('#baby-stale'), (h0, h1))
 
         await z.goto(B + '/baby/seoul/'); before = await names(); y0 = await z.evaluate('scrollY')
-        await z.check('[name=gap][value="120"]', force=True); await z.wait_for_timeout(80); s1 = await z.inner_text('#plan-result .page-lead'); await z.fill('[name=at]', '11:00'); await z.fill('[name=last]', '10:30'); await z.locator('[name=last]').blur(); await z.wait_for_timeout(80); s2 = await z.inner_text('#plan-result .page-lead')
+        await z.select_option('[name=gap]', '120'); await z.wait_for_timeout(80); s1 = await z.inner_text('#plan-result .page-lead'); await z.fill('[name=at]', '11:00'); await z.fill('[name=last]', '10:30'); await z.locator('[name=last]').blur(); await z.wait_for_timeout(80); s2 = await z.inner_text('#plan-result .page-lead')
         await z.locator('[data-swap]').first.click(); await z.wait_for_timeout(80); s3 = await z.inner_text('#plan-result .page-lead')
         tc('B41', '버튼을 안 눌러도 고른 조건이 바로 반영되고, 장소를 바꿔도 조건이 유지됨', '2시간 간격' in s1 and '11:00부터' in s2 and '10:30, 2시간 간격' in s2 and '10:30, 2시간 간격' in s3 and await z.input_value('[name=at]') == '11:00', (s1, s2, s3))
 
+        # ---- 첫 화면·먹인 시각·저장
+        await z.evaluate('localStorage.clear()'); await z.goto(B + '/'); await z.wait_for_timeout(1900)
+        r = await z.evaluate("()=>{const g=s=>document.querySelector(s).getBoundingClientRect();return [g('#plan-title').bottom,g('.day-band-road').bottom,innerHeight,document.querySelector('#saved-course').hidden]}")
+        tc('B42', '첫 화면(아이폰 SE3 크기): 스크롤 없이 고르는 칸, 결과, 물결 길까지 보임', r[1] <= r[2] and r[3], r)
+        ok_old = True
+        for old, want in [('/?q=attractions-families-ko&view=result', '/roll/?'), ('/?party=wheelchair', '/roll/?')]:
+            await z.goto(B + old); await z.wait_for_url('**/roll/**'); ok_old = ok_old and want in z.url and await z.locator('.stop-item').count() > 0
+        tc('B43', '예전에 공유한 링크는 옮긴 화면으로 이어짐', ok_old, z.url)
+        bad = []
+        for rg in REGIONS:
+            await z.goto(f'{B}/baby/{rg}/'); t0 = (await z.locator('.plan-feed-time').all_inner_texts())
+            y0 = await z.evaluate("document.querySelector('.plan-fed [data-d=\"15\"]').getBoundingClientRect().top"); await z.locator('.plan-fed [data-d="15"]').first.click(); await z.wait_for_timeout(100)
+            t1 = (await z.locator('.plan-feed-time').all_inner_texts()); u = z.url; note = await z.inner_text('#plan-result'); foc = await z.evaluate("document.activeElement.dataset.d")
+            await z.reload(); await z.wait_for_timeout(120); t2 = (await z.locator('.plan-feed-time').all_inner_texts())
+            m = lambda t: int(t[:2]) * 60 + int(t[3:5])
+            if m(t1[0]) != m(t0[0]) + 15 or '먹였어요' not in t1[0] or 'fed=' not in u or t1 != t2 or '다시 짰어요' not in note or foc != '15' or await z.locator('.plan-feed--no').count(): bad.append((rg, t0, t1, t2, foc))
+        tc('B44', '"15분 늦게": 8개 지역에서 남은 코스가 다시 짜이고, 새로고침해도 같고, 초점이 유지됨', not bad, bad[:2])
+        await z.goto(B + '/baby/seoul/'); await z.locator('.plan-fed [data-d="-15"]').last.click(); await z.wait_for_timeout(80); href = await z.get_attribute('#plan-ics', 'href'); ics = await (await z.request.get(B + href)).text()
+        cards = [c[:5] for c in await z.locator('.plan-feed-time').all_inner_texts()]; utc = [f"{int(c[:2]) - 9:02d}{c[3:5]}00Z" for c in cards]
+        tc('B45', '먹인 시각을 바꾼 코스가 달력에도 그대로', 'fed=' in href and all(x in ics for x in utc), (cards, href))
+        await z.goto(B + '/'); s0 = await z.is_visible('#saved-course'); st1 = await z.inner_text('#saved-course') if s0 else ''; await z.click('#saved-course a'); await z.wait_for_timeout(150); same = [c[:5] for c in await z.locator('.plan-feed-time').all_inner_texts()] == cards
+        await z.goto(B + '/'); await z.click('#saved-course button'); gone2 = not await z.is_visible('#saved-course'); await z.reload(); gone2 = gone2 and not await z.is_visible('#saved-course')
+        tc('B46', '짠 코스가 휴대폰에 남아 첫 화면에서 이어 보고, 지울 수 있음', s0 and '코스' in st1 and same and gone2, (st1, same, gone2))
+        c8 = await b.new_context(viewport={'width': 375, 'height': 667}, reduced_motion='reduce'); dy = watch(await c8.new_page()); await dy.clock.set_fixed_time('2026-12-28T11:50:00+09:00'); await dy.goto(B + '/baby/seoul/?date=2026-12-28'); v1 = await dy.locator('[data-now]:visible').count()
+        await dy.locator('[data-now]:visible').click(); await dy.wait_for_timeout(100); f0 = await dy.locator('.plan-feed-time').first.inner_text(); await dy.clock.set_fixed_time('2026-12-28T13:30:00+09:00'); await dy.goto(B + '/'); card = await dy.inner_text('#saved-course')
+        await dy.goto(B + '/baby/seoul/?date=2026-12-29'); v2 = await dy.locator('[data-now]:visible').count()
+        tc('B47', '나들이 날에만 "지금 먹였어요"가 나오고, 첫 화면이 다음 수유까지 남은 시간을 알려 줌', v1 == 1 and f0.startswith('11:50 먹였어요') and '오늘 코스' in card and '다음 수유까지' in card and v2 == 0, (v1, f0, card, v2))
+        for junk in ['{', '{"region":"<img src=x>","feeds":[],"stops":[]}', '{"region":"seoul"}', '[]', 'null']:
+            await z.evaluate("j=>localStorage.setItem('wegocan.course',j)", junk); await z.goto(B + '/'); await z.wait_for_timeout(60)
+        tc('B48', '저장된 값이 깨져 있어도 첫 화면이 열림', await z.locator('.plan-stop').count() > 0 and not await z.is_visible('#saved-course'))
+        await z.evaluate('localStorage.clear()'); bad = []
+        q0 = await b.new_page(viewport={'width': 320, 'height': 568})
+        for rg in REGIONS:
+            for qs in ['', '?gap=120&hours=8', '?at=16:00&last=12:30&gap=120&hours=4', '?at=09:00&last=08:30&gap=150&hours=8']:
+                await q0.goto(f'{B}/baby/{rg}/{qs}'); await q0.wait_for_timeout(60)
+                o = await q0.evaluate("()=>{const B=(e)=>e.getBoundingClientRect();const f=[...document.querySelectorAll('.day-band-feed b')].map(B);const out=f.filter(r=>r.right>innerWidth||r.left<0).length;let hit=0;f.forEach((a,i)=>f.slice(i+1).forEach(c=>{if(a.left<c.right-1&&c.left<a.right-1&&a.top<c.bottom-1&&c.top<a.bottom-1)hit++}));return [out,hit]}")
+                if o != [0, 0]: bad.append((rg, qs, o))
+        await q0.close()
+        tc('B49', '가장 좁은 화면(320px)에서도 깃발이 잘리거나 겹치지 않음: 8개 지역 × 조건 4가지', not bad, bad[:5])
+
         # ---- 키보드·동작 줄이기·접근성
-        k = watch(await ctx.new_page()); await k.goto(B + '/'); await k.focus('.ai-tab[aria-selected=true]'); a1 = await T(k); await k.keyboard.press('ArrowRight'); a2 = await T(k)
+        k = watch(await ctx.new_page()); await k.goto(B + '/roll/'); await k.focus('.ai-tab[aria-selected=true]'); a1 = await T(k); await k.keyboard.press('ArrowRight'); a2 = await T(k)
         tc('B24', 'AI 탭을 방향키로 바꿈', a1 != a2 and await k.evaluate("document.activeElement.getAttribute('aria-selected')") == 'true')
-        c5 = await b.new_context(reduced_motion='reduce', viewport={'width': 375, 'height': 667}); r5 = watch(await c5.new_page()); await r5.goto(B + '/'); await r5.click('#btn-roll'); await r5.wait_for_timeout(100)
+        c5 = await b.new_context(reduced_motion='reduce', viewport={'width': 375, 'height': 667}); r5 = watch(await c5.new_page()); await r5.goto(B + '/roll/'); await r5.click('#btn-roll'); await r5.wait_for_timeout(100)
         tc('B25', '동작 줄이기: 애니메이션 없이 바로 결과', await r5.is_visible('#sticky-actions-wrap'))
         small = await k.evaluate("[...document.querySelectorAll('button,.question-chip,.site-nav a')].filter(e=>e.offsetParent&&!e.closest('[hidden]')).map(e=>[e.textContent.trim().slice(0,14),Math.round(e.getBoundingClientRect().height),Math.round(e.getBoundingClientRect().width)]).filter(x=>x[1]<24||x[2]<24)")
         tc('B26', '누르는 곳 최소 24px', not small, small[:5])
         if AXE:
             out = {}
-            for path in ['/', '/?view=result', '/q/', f'/q/{slugs[0]}/', first, '/facts/', '/about/', '/baby/', '/baby/seoul/', '/baby/jeju/?at=16:00&last=09:30&gap=120&hours=4']:
+            for path in ['/', '/roll/', '/roll/?view=result', '/q/', f'/q/{slugs[0]}/', first, '/facts/', '/about/', '/baby/', '/baby/seoul/', '/baby/jeju/?at=16:00&last=09:30&gap=120&hours=4']:
                 await k.goto(B + path); await k.wait_for_timeout(300); await k.add_script_tag(path=AXE)
                 for v in await k.evaluate("axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21aa']}).then(r=>r.violations.map(v=>[v.id,v.impact,v.nodes.length,v.nodes[0].html.slice(0,140),(v.nodes[0].any[0]||{}).message]))"): out.setdefault(v[0], []).append((path, *v[1:]))
             tc('B27', '접근성 자동 검사(WCAG 2.1 AA) 위반 없음', not out, json.dumps(out, ensure_ascii=False)[:1500])

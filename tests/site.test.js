@@ -70,8 +70,8 @@ test('페이지마다 제목, 설명, og:image, canonical이 있고 데이터 �
     assert.doesNotMatch(html, /noindex/, path);
     assert.doesNotMatch(html, /grk_[0-9a-f]{10,}/, path);
   }
-  assert.match(files['index.html'], /서울숲/);
-  assert.match(files['index.html'], /2026년 12월 20일 측정/);
+  assert.match(files['roll/index.html'], /서울숲/);
+  assert.match(files['roll/index.html'], /2026년 12월 20일 측정/);
   assert.match(files['q/date/index.html'], /https:\/\/www\.genrank\.com\/ko-kr\/q\/date/);
   assert.match(files['p/seoul-forest/index.html'], /https:\/\/www\.genrank\.com\/ko-kr\/e\/seoul-forest/);
   assert.match(files['sitemap.xml'], /example\.test\/p\/seoul-forest\//);
@@ -82,7 +82,7 @@ test('데이터 속 꺾쇠는 HTML로 새지 않는다', () => {
   s.places.huin.name = '<script>alert(1)</script>';
   const files = renderSite(s, { origin: 'https://e.t', rules: { principles: [], parties: { baby: '', wheelchair: '', elder: '' }, history: [] }, builtAt: 'x' });
   assert.doesNotMatch(files['p/huin/index.html'], /<script>alert/);
-  assert.doesNotMatch(files['index.html'], /<\/script><script>alert/);
+  assert.doesNotMatch(files['index.html'] + files['roll/index.html'], /<\/script><script>alert/);
 });
 
 test('"접근성"(교통 접근성)처럼 다른 뜻이 많은 말은 이동 약자 정보로 세지 않는다', () => {
@@ -117,7 +117,7 @@ test('패널에 없는 AI 서비스의 답은 세지 않는다', () => {
 
 test('첫 화면 템플릿이 빈자리 없이 채워지고 예시 데이터가 남지 않는다', () => {
   const files = renderSite(fixture(), { origin: 'https://e.t', rules: { principles: [], parties: { baby: '', wheelchair: '', elder: '' }, history: [] }, builtAt: 'x' });
-  const html = files['index.html'];
+  const html = files['roll/index.html'];
   assert.doesNotMatch(html, /\{\{[A-Z_]+\}\}/);
   assert.doesNotMatch(html, /place\.html|question\.html|cdn\.jsdelivr/);
   assert.match(html, /class="legend-strip"/);

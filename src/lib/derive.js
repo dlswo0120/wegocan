@@ -45,6 +45,11 @@ export function buildSite({ questions, models, results, list, details, checks = 
   const foodNames = new Set();
   for (const [slug, weeks] of bySlug) if (FOOD_Q.test(slug)) for (const w of weeks) for (const x of w.res) for (const e of x.ents) foodNames.add(e[0]);
 
+  // 앞선 주에 한 번이라도 나온 이름. 이번 주에 처음 나온 곳을 알려 주는 데 씁니다.
+  const before = new Set();
+  let hasBefore = false;
+  for (const weeks of bySlug.values()) for (const w of weeks) if (w.week !== latestWeek) { hasBefore = true; for (const x of w.res) for (const e of x.ents) before.add(placeKey(e[2], e[3], e[0])); }
+
   const places = {};
   const needDetail = new Set();
   const matchCache = new Map();
@@ -72,7 +77,7 @@ export function buildSite({ questions, models, results, list, details, checks = 
       x: Number(row?.[4]) || null, y: Number(row?.[5]) || null, type: row?.[1] || null,
       hasDetail: !!(detail && Object.keys(detail).length),
       detail: detail && Object.keys(detail).length ? detail : null,
-      verdicts, baby, checks: humanChecks, mentions: [],
+      verdicts, baby, checks: humanChecks, mentions: [], isNew: hasBefore && !before.has(key),
     };
     return key;
   };

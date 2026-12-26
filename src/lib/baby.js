@@ -14,13 +14,14 @@ export function babyRegions(site) {
     // "광안리"와 "광안리 해수욕장"처럼 같은 곳을 가리키는 이름은 하나로 모읍니다.
     if (cur) {
       cur.ai = [...new Set([...cur.ai, ...ai])];
+      cur.nw = cur.nw && p.isNew;
       if (p.mentions.length > cur.count) { cur.k = p.key; cur.n = p.name; cur.count = p.mentions.length; }
       continue;
     }
     byId.set(p.match.contentid, {
       k: p.key, cid: p.match.contentid, n: p.name, x: p.x, y: p.y, t: p.type, ai, count: p.mentions.length,
       room: ok('lactation'), note: ok('lactation') ? roomNote(p.detail.lactationroom) : '',
-      diaper: ok('diaper'), rent: ok('strollerRent'), long: isLongStay(p.name), g: p.genrankUrl,
+      diaper: ok('diaper'), rent: ok('strollerRent'), long: isLongStay(p.name), g: p.genrankUrl, nw: !!p.isNew,
       region: regionOf(p.addr), water: isWaterPark(p.name), addr: p.addr,
     });
   }
