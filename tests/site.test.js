@@ -140,3 +140,17 @@ test('도시·도 이름만 있는 것은 장소가 아니다', async () => {
   for (const n of ['용인', '용인시', '제주', '제주도', '서울특별시', '울릉도', '강원도']) assert.ok(isAreaName(n), n);
   for (const n of ['서울숲', '용인 에버랜드', '제주 민속촌', '경주월드', '해운대해수욕장', '남산서울타워']) assert.ok(!isAreaName(n), n);
 });
+
+test('판정 설명은 실제 기록에 맞는다 (키자니아 서울: 시설 기록은 있고 들어가는 길 기록은 없음)', async () => {
+  const { verdictNote } = await import('../src/render.js');
+  const baby = [{ key: 'elevator', label: '엘리베이터', ok: true }];
+  const place = { baby, verdicts: {
+    baby: { verdict: 'pass', reasons: [{ ok: true, text: '유모차: 유모차 대여 가능함' }] },
+    wheelchair: { verdict: 'unknown', reasons: [{ ok: true, text: '엘리베이터: 엘리베이터 있음' }] },
+    elder: { verdict: 'pass', reasons: [{ ok: true, text: '출입 경로: 턱이 없음' }] },
+  } };
+  assert.match(verdictNote(place, 'wheelchair'), /시설 기록은 있지만/);
+  assert.match(verdictNote(place, 'baby'), /유모차 대여 기록/);
+  assert.match(verdictNote(place, 'elder'), /걸림이 없다는 기록/);
+  assert.match(verdictNote({ ...place, baby: [] }, 'wheelchair'), /기록이 없음/);
+});

@@ -25,6 +25,18 @@ const VERDICT_NOTE = {
   block: '들어가기 어렵다는 기록이 있음',
   unknown: '무장애 정보에 기록이 없음',
 };
+const UNKNOWN_WITH_RECORD = '시설 기록은 있지만 들어갈 수 있는지는 알 수 없음';
+const PASS_WITHOUT_ROUTE = {
+  baby: '유모차 대여 기록이 있음. 들어가는 길 기록은 없음',
+  elder: '엘리베이터 기록이 있음. 들어가는 길 기록은 없음',
+};
+// 판정 이유를 실제 기록에 맞게 적음 (static/game.js verdictNote와 같은 규칙)
+export function verdictNote(place, party) {
+  const { verdict, reasons } = place.verdicts[party];
+  if (verdict === 'unknown' && place.baby?.length) return UNKNOWN_WITH_RECORD;
+  if (verdict === 'pass' && PASS_WITHOUT_ROUTE[party] && !reasons.some((r) => /^출입 경로:/.test(r.text))) return PASS_WITHOUT_ROUTE[party];
+  return VERDICT_NOTE[verdict];
+}
 const VCLASS = { pass: 'pass', partial: 'partial', block: 'blocked', unknown: 'unknown' };
 const md = (w) => { const [, m, d] = String(w).split('-'); return `${Number(m)}월 ${Number(d)}일`; };
 const vtext = (v) => `${VERDICT_TEXT[v].mark} ${VERDICT_TEXT[v].label}`;
@@ -150,7 +162,7 @@ function countStops(keys, places, party) {
 }
 
 function summarySub(c) {
-  if (c.unknown > 0) return `기록이 없는 곳(${c.unknown}곳)은 <mark class="hl">막힌 게 아니라 아직 적히지 않은 곳</mark>이에요. 가기 전에 전화로 물어보세요.`;
+  if (c.unknown > 0) return `모름 ${c.unknown}곳은 <mark class="hl">막힌 게 아니라 아직 기록이 부족한 곳</mark>이에요. 가기 전에 전화로 물어보세요.`;
   if (c.block > 0) return `막힘 기록이 있는 곳(${c.block}곳)이 있어요. 출발 전에 다른 코스를 함께 살펴보세요.`;
   return '추천된 모든 장소에 대한 무장애 기록을 확인했어요.';
 }
@@ -209,7 +221,7 @@ function stopItem(place, i, party, week) {
                 <h3 class="stop-place-name"><a href="/p/${esc(place.key)}/">${esc(place.name)}</a></h3>
                 <p class="stop-verdict">
                   <span class="verdict-${VCLASS[v]}">${vtext(v)}</span>
-                  <span class="stop-verdict-note">${VERDICT_NOTE[v]}</span>
+                  <span class="stop-verdict-note">${verdictNote(place, party)}</span>
                 </p>
                 ${party === 'baby' && hasRecord ? `<p class="baby-checklist" aria-label="아기 편의시설 확인 목록">
                   ${babyItems(place.baby)}
@@ -534,7 +546,7 @@ function renderFacts(site, ctx) {
           <li>답마다 GenRank.com이 뽑아 둔 장소 이름을 순서대로 가져옵니다. “용인”, “제주도”처럼 도시·도 이름만 있는 것은 장소가 아니라서 뺍니다. 한 코스에는 앞에서부터 최대 ${MAX_STOPS}곳을 놓습니다.</li>
           <li>장소 이름이 한국관광공사 무장애 여행 정보의 이름과 확실히 같을 때만 그 기록을 씁니다. 같은 이름이 여러 지역에 있으면 쓰지 않습니다.</li>
           <li>답 원문에 휠체어·유모차·경사로·장애인·엘리베이터·수유실 같은 말이 있는지 찾습니다. “접근성”(교통 접근성), “편의시설”, “경사”처럼 다른 뜻으로 더 자주 쓰이는 말은 세지 않습니다.</li>
-          <li>무장애 정보에 기록이 없는 곳은 막힘으로 치지 않고 ‘? 모름’으로 둡니다.</li>
+          <li>무장애 정보에 기록이 없거나, 기록이 있어도 들어갈 수 있는지 알 수 없는 곳은 막힘으로 치지 않고 ‘? 모름’으로 둡니다.</li>
         </ol>
       </section>`;
   return shell({
