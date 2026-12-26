@@ -32,7 +32,6 @@ export const STROLLER = '<svg class="band-rider-svg" viewBox="0 0 32 32" fill="n
 function band(plan) {
   const pc = (v) => `${(v * 100).toFixed(2)}%`;
   const at = (m) => { const p = bandPos(plan, m); return `left:${pc(p.x)};top:${pc(p.y)}`; };
-  const span = plan.end - plan.stops[0].arrive;
   const start = plan.feeds[0] ? plan.feeds[0].at : plan.stops[0].arrive;
   // 깃발: 오른쪽 끝에서는 왼쪽으로 뒤집고, 앞 깃발과 겹치면 깃대를 높입니다(가장 좁은 320px 화면 기준 너비).
   const W = 0.215;
@@ -45,6 +44,9 @@ function band(plan) {
     const lift = Math.ceil(flags.filter((g) => a < g.b && g.a < b).reduce((m, g) => Math.max(m, (y - g.y) * ROAD_H + g.lift + 29), 30));
     flags.push({ f, a, b, y, left, lift });
   }
+  // 이름 너비는 옆 장소와의 거리만큼만 써서 서로 붙지 않게 합니다.
+  const mids = plan.stops.map((s) => bandPos(plan, (s.arrive + s.leave) / 2).x);
+  const names = plan.stops.map((s, i) => ({ n: s.p.n, x: mids[i], w: Math.min(0.42, mids[i] * 2, (1 - mids[i]) * 2, i ? mids[i] - mids[i - 1] : 1, i < mids.length - 1 ? mids[i + 1] - mids[i] : 1) - 0.015 }));
   const pad = Math.ceil(Math.max(40, ...flags.map((g) => g.lift + 28 - g.y * ROAD_H)));
   return `<div class="day-band" aria-hidden="true" style="padding-top:${pad}px">
           <div class="day-band-road">
@@ -53,7 +55,7 @@ function band(plan) {
             ${flags.map(({ f, left, lift }) => `<span class="day-band-feed${f.ok ? '' : ' day-band-feed--no'}${left ? ' day-band-feed--left' : ''}" style="${at(f.at)};--lift:${lift}px"><b>${hm(f.at)}</b></span>`).join('')}
             <span class="band-rider" data-start="${start}" style="${at(start)}">${STROLLER}</span>
           </div>
-          <div class="day-band-names">${plan.stops.map((s) => `<span style="left:${pc(bandPos(plan, (s.arrive + s.leave) / 2).x)};width:${pc(Math.max(0.19, ((s.leave - s.arrive + 30) / span) * 0.86))}">${esc(s.p.n)}</span>`).join('')}</div>
+          <div class="day-band-names">${names.map((n) => `<span style="left:${pc(n.x)};width:${pc(n.w)}">${esc(n.n)}</span>`).join('')}</div>
         </div>`;
 }
 

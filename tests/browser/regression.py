@@ -288,10 +288,10 @@ async def main():
         for rg in REGIONS:
             for qs in ['', '?gap=120&hours=8', '?at=16:00&last=12:30&gap=120&hours=4', '?at=09:00&last=08:30&gap=150&hours=8']:
                 await q0.goto(f'{B}/baby/{rg}/{qs}'); await q0.wait_for_timeout(60)
-                o = await q0.evaluate("()=>{const B=(e)=>e.getBoundingClientRect();const f=[...document.querySelectorAll('.day-band-feed b')].map(B);const out=f.filter(r=>r.right>innerWidth||r.left<0).length;let hit=0;f.forEach((a,i)=>f.slice(i+1).forEach(c=>{if(a.left<c.right-1&&c.left<a.right-1&&a.top<c.bottom-1&&c.top<a.bottom-1)hit++}));return [out,hit]}")
-                if o != [0, 0]: bad.append((rg, qs, o))
+                o = await q0.evaluate("()=>{const B=(e)=>e.getBoundingClientRect();const f=[...document.querySelectorAll('.day-band-feed b')].map(B);const out=f.filter(r=>r.right>innerWidth||r.left<0).length;let hit=0;f.forEach((a,i)=>f.slice(i+1).forEach(c=>{if(a.left<c.right-1&&c.left<a.right-1&&a.top<c.bottom-1&&c.top<a.bottom-1)hit++}));const n=[...document.querySelectorAll('.day-band-names span')].map(B);let nh=0;n.forEach((a,i)=>{if(n[i+1]&&a.right>n[i+1].left)nh++;if(a.width<30||a.left<0||a.right>innerWidth)nh++});return [out,hit,nh]}")
+                if o != [0, 0, 0]: bad.append((rg, qs, o))
         await q0.close()
-        tc('B49', '가장 좁은 화면(320px)에서도 깃발이 잘리거나 겹치지 않음: 8개 지역 × 조건 4가지', not bad, bad[:5])
+        tc('B49', '가장 좁은 화면(320px)에서도 깃발과 이름이 잘리거나 겹치지 않음: 8개 지역 × 조건 4가지', not bad, bad[:5])
 
         # ---- 키보드·동작 줄이기·접근성
         k = watch(await ctx.new_page()); await k.goto(B + '/roll/'); await k.focus('.ai-tab[aria-selected=true]'); a1 = await T(k); await k.keyboard.press('ArrowRight'); a2 = await T(k)
