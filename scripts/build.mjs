@@ -11,7 +11,12 @@ const site = JSON.parse(readFileSync('data/derived/site.json', 'utf8'));
 const rules = JSON.parse(readFileSync('src/rules.json', 'utf8'));
 const OUT = 'dist';
 
+// dist/.vercel(Vercel 프로젝트 연결 정보)은 남겨 둡니다. 지우면 배포할 때마다 프로젝트를 다시 골라야 합니다.
+const VERCEL_LINK = join(OUT, '.vercel');
+const keepLink = existsSync(VERCEL_LINK) ? join(OUT, '..', '.vercel-link-tmp') : null;
+if (keepLink) { rmSync(keepLink, { recursive: true, force: true }); cpSync(VERCEL_LINK, keepLink, { recursive: true }); }
 rmSync(OUT, { recursive: true, force: true });
+if (keepLink) { mkdirSync(OUT, { recursive: true }); cpSync(keepLink, VERCEL_LINK, { recursive: true }); rmSync(keepLink, { recursive: true, force: true }); }
 mkdirSync(OUT, { recursive: true });
 if (existsSync('static')) cpSync('static', OUT, { recursive: true });
 

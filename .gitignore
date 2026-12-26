@@ -16,3 +16,7 @@ wegocan_access_list.json
 # 작업 중 생긴 파일
 *.zip
 Claude outputs/
+
+# Vercel 연결 정보
+.vercel/
+.vercel-link-tmp/
