@@ -609,14 +609,18 @@
     }
 
     /* 지금 고른 질문·일행·AI를 주소에 남겨 공유하거나 새로고침해도 같은 화면이 열리게 함 */
-    function stateUrl() {
+    function stateUrl(forShare) {
       var u = new URL(window.location.href);
       u.search = '';
+      u.hash = '';
       if (state.current && state.current.slug && state.current.slug !== root.getAttribute('data-question')) {
         u.searchParams.set('q', state.current.slug);
       }
       if (state.companion !== 'baby') u.searchParams.set('party', state.companion);
       if (state.modelId && state.modelId !== root.getAttribute('data-model')) u.searchParams.set('ai', state.modelId);
+      if (state.passOnlyMode) u.searchParams.set('mode', 'pass');
+      /* 공유받은 사람은 굴러가기를 마친 결과 화면부터 봄 */
+      if (forShare) u.searchParams.set('view', 'result');
       return u.toString();
     }
 
@@ -642,6 +646,87 @@
       btn.setAttribute('data-ask-copy', '');
       p.appendChild(btn);
       return p;
+    }
+
+    /* 공유 브리핑: 링크를 누르지 않아도 단톡방 글만으로 결과를 알 수 있게 */
+    var WITH_TEXT = { baby: '아기와 함께', wheelchair: '휠체어로', elder: '어르신과' };
+
+    function shortText(t, n) {
+      t = String(t || '').replace(/\s+/g, ' ').trim();
+      return t.length > n ? t.slice(0, n - 1) + '…' : t;
+    }
+
+    function placeNote(p, v) {
+      if (v === 'unknown') {
+        return p.tel ? '기록 없음, 전화 ' + p.tel : '기록 없음, 가기 전에 확인';
+      }
+      if (state.companion === 'baby' && Array.isArray(p.baby)) {
+        var ok = p.baby.filter(function (c) { return c.ok; }).map(function (c) { return c.label; });
+        if (ok.length) return ok.join('·') + ' 있음';
+      }
+      var rec = getVerdictRecord(p, state.companion);
+      var r = rec.reasons && rec.reasons[0];
+      return r ? shortText(r.text.replace(/^[^:]+:\s*/, ''), 30) : '';
+    }
+
+    function buildShareText(places) {
+      var groups = { pass: [], partial: [], blocked: [], unknown: [] };
+      places.forEach(function (p) {
+        groups[getVerdictRecord(p, state.companion).verdict].push(p);
+      });
+      var n = places.length;
+      var source = state.passOnlyMode ? 'AI 6곳 추천 중 통과한 곳만 다시 묶은 코스' : getModelName(state.modelId) + '의 추천 코스';
+      var week = (state.current && state.current.week) || siteData.week;
+
+      var headline;
+      if (groups.blocked.length) {
+        headline = n + '곳 중 ' + groups.blocked.length + '곳은 들어가기 어렵다는 기록이 있어요. 그곳은 빼고 가는 게 좋아요.';
+      } else if (groups.unknown.length === n) {
+        headline = n + '곳 모두 무장애 기록이 없어요. 가기 전에 전화로 확인해야 해요.';
+      } else if (groups.unknown.length) {
+        headline = n + '곳 중 ' + (n - groups.unknown.length) + '곳은 기록으로 확인되고, ' + groups.unknown.length + '곳은 기록이 없어 가기 전에 물어봐야 해요.';
+      } else if (groups.partial.length) {
+        headline = n + '곳 모두 기록이 있지만 ' + groups.partial.length + '곳은 일부 구간이 어려워요.';
+      } else {
+        headline = n + '곳 모두 들어가는 길에 걸림이 없다는 기록이 있어요.';
+      }
+
+      var out = [
+        '[우리 같이 갈 수 있나요? 나들이 브리핑]',
+        '',
+        '질문: ' + ((state.current && state.current.text) || ''),
+        '일행: ' + WITH_TEXT[state.companion],
+        '코스: ' + source + ' ' + n + '곳',
+        '',
+        '요약: ' + headline
+      ];
+      if (state.companion === 'baby') {
+        var lact = places.filter(function (p) {
+          return (p.baby || []).some(function (c) { return c.key === 'lactation' && c.ok; });
+        }).length;
+        out.push('수유실 기록이 있는 곳은 ' + lact + '곳이에요.');
+      }
+
+      [
+        ['pass', '○ 통과'],
+        ['partial', '△ 일부 막힘'],
+        ['blocked', '× 막힘'],
+        ['unknown', '? 확인 필요']
+      ].forEach(function (g2) {
+        var list = groups[g2[0]];
+        if (!list.length) return;
+        out.push('');
+        out.push(g2[1] + ' ' + list.length + '곳');
+        list.forEach(function (p) {
+          var note = placeNote(p, g2[0]);
+          out.push('- ' + p.name + (note ? ' (' + note + ')' : ''));
+        });
+      });
+
+      out.push('');
+      out.push('기준: 한국관광공사 무장애 여행 정보, AI 추천은 GenRank.com ' + formatKoreanDate(week) + ' 측정');
+      out.push('장소별 기록과 다른 AI의 추천은 링크에서 볼 수 있어요.');
+      return out.join('\n');
     }
 
     function renderCourse() {
@@ -849,6 +934,18 @@
       });
     }
 
+    /* 공유 링크로 들어온 사람: 애니메이션 없이 길 끝 결과 화면을 바로 보여 줌 */
+    function showResult() {
+      var places = getActivePlaces();
+      if (!places.length) return;
+      state.activeIndex = places.length - 1;
+      setRiderPositionToIndex(places.length - 1, true);
+      finishCourse(places);
+      if (summarySection && typeof summarySection.scrollIntoView === 'function') {
+        summarySection.scrollIntoView({ block: 'center' });
+      }
+    }
+
     function finishCourse(places) {
       clearTimers();
       state.isRolling = false;
@@ -1022,6 +1119,25 @@
     }
 
     /* 질문 JSON 비동기 불러오기 (/data/q/{slug}.json) */
+    var pendingView = null;
+
+    function applyPendingView() {
+      if (!pendingView) return;
+      var pv = pendingView;
+      pendingView = null;
+      if (pv.pass) {
+        state.passOnlyMode = true;
+        if (!getActivePlaces().length) state.passOnlyMode = false;
+        renderCourse();
+      }
+      if (pv.result) {
+        requestAnimationFrame(function () {
+          showResult();
+          syncUrl();
+        });
+      }
+    }
+
     function loadQuestion(slug) {
       if (!slug) return;
       if (questionCache[slug]) {
@@ -1062,6 +1178,7 @@
           state.current = nextCurrent;
           state.passOnlyMode = false;
           renderCourse();
+          applyPendingView();
           announce(nextCurrent.text + ' 코스를 불러왔습니다.');
         })
         .catch(function () {
@@ -1213,15 +1330,15 @@
     if (btnShareCourse) {
       btnShareCourse.addEventListener('click', function () {
         var places = getActivePlaces();
-        var summary = summaryTextEl ? summaryTextEl.textContent : '우리 같이 갈 수 있나요?';
-        var shareUrl = stateUrl();
-        var shareText = summary + '\n' + shareUrl;
+        var shareUrl = stateUrl(true);
+        var shareText = buildShareText(places);
 
         if (navigator.share) {
+          /* 주소를 글 안에 넣음: 앱에 따라 url 칸을 버리는 경우가 있어서 */
           navigator
             .share({
               title: '우리 같이 갈 수 있나요?',
-              text: summary,
+              text: shareText,
               url: shareUrl
             })
             .catch(function () {
@@ -1230,7 +1347,7 @@
           return;
         }
 
-        copyToClipboard(shareText).then(function () {
+        copyToClipboard(shareText + '\n' + shareUrl).then(function () {
           if (stickyFeedback) {
             stickyFeedback.textContent = '코스 요약과 주소를 복사했어요 (' + places.length + '곳)';
             stickyFeedback.hidden = false;
@@ -1283,11 +1400,13 @@
     var initSlug = params.get('q');
     if (COMPANION_META[params.get('party')]) state.companion = params.get('party');
     if (params.get('ai')) state.modelId = params.get('ai');
+    pendingView = { pass: params.get('mode') === 'pass', result: params.get('view') === 'result' };
     if (initSlug && initSlug !== (state.current && state.current.slug)) {
       renderCourse();
       loadQuestion(initSlug);
     } else {
       renderCourse();
+      applyPendingView();
     }
   }
 
