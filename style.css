@@ -1599,3 +1599,40 @@ mark.hl {
   background-color: var(--ink);
   color: var(--paper);
 }
+
+/* 비교표: 휴대폰에서도 일행 3칸이 옆으로 밀지 않고 다 보이게 */
+.data-table tbody th {
+  white-space: normal;
+  border-bottom: 1px solid var(--line);
+}
+
+.compare-table {
+  table-layout: fixed;
+}
+
+.compare-table th:first-child {
+  width: 40%;
+}
+
+@media (max-width: 480px) {
+  .compare-table th,
+  .compare-table td {
+    padding: 10px 5px;
+  }
+
+  .compare-table .verdict-col {
+    white-space: normal;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .compare-table .table-place-link {
+    font-size: 15px;
+  }
+}
+
+/* "경기도어린이박물관"처럼 띄어쓰기 없는 긴 이름은 칸 안에서 줄을 바꿈 */
+.compare-table tbody th,
+.compare-table .table-place-link {
+  overflow-wrap: anywhere;
+}
