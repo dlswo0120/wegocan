@@ -8,6 +8,8 @@ const PORT = Number(process.env.PORT || 4173);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8', '.woff2': 'font/woff2', '.ics': 'text/calendar; charset=utf-8' };
 
 createServer(async (req, res) => {
+  // 배포 서버의 함수와 같은 파일을 그대로 부릅니다.
+  if (req.url.startsWith('/api/alarm')) { (await import(`../${ROOT}/api/alarm.mjs`)).default(req, res); return; }
   const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   let file = normalize(join(ROOT, url));
   if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }

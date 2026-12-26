@@ -69,6 +69,7 @@ export function buildSite({ questions, models, results, list, details, checks = 
       key, name, genrankUrl: slug ? entityUrl(slug) : null,
       match: { how: m.how, title: m.title ?? null, contentid: m.contentid ?? null, count: m.count ?? null },
       addr: row?.[3] || null, tel: row?.[6] || null,
+      x: Number(row?.[4]) || null, y: Number(row?.[5]) || null, type: row?.[1] || null,
       hasDetail: !!(detail && Object.keys(detail).length),
       detail: detail && Object.keys(detail).length ? detail : null,
       verdicts, baby, checks: humanChecks, mentions: [],

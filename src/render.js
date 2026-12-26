@@ -4,6 +4,8 @@
 // 데이터 옆 측정 주와 GenRank.com 원문 링크, 출처 표기.
 import { readFileSync } from 'node:fs';
 import { esc, VERDICT_TEXT, PARTY_TEXT, weekLabel } from './lib/html.js';
+import { babyRegions } from './lib/baby.js';
+import { renderBaby, placeCourseLink } from './baby.js';
 
 const PARTIES = ['baby', 'wheelchair', 'elder'];
 const PARTY_WITH = { baby: '아기와 함께', wheelchair: '휠체어로', elder: '어르신과' };
@@ -86,6 +88,7 @@ function head({ title, description, path, ogImage, site }) {
 
 const NAV = [
   ['course', '/', '코스 굴러가기'],
+  ['baby', '/baby/', '수유 시간 코스'],
   ['questions', '/q/', '질문별 비교'],
   ['facts', '/facts/', '사실'],
   ['about', '/about/', '소개'],
@@ -108,6 +111,7 @@ function footer(site) {
         <p class="source">출처: <a href="${GENRANK_HOME}">GenRank.com</a> (${esc(weekLabel(site.week))}) · <a href="https://www.data.go.kr">한국관광공사 무장애 여행 정보</a></p>
         <p>AI 추천은 GenRank.com이 매주 같은 질문을 AI 6곳에 물어 모은 답입니다. 무장애 기록은 한국관광공사가 공개한 정보를 그대로 씁니다.</p>
         <div class="site-footer-links">
+          <a href="/baby/">수유 시간 코스</a>
           <a href="/q/">질문별 비교</a>
           <a href="/facts/">사실과 센 방법</a>
           <a href="/about/">판정 규칙과 소개</a>
@@ -395,7 +399,7 @@ const DETAIL_FIELDS = [
 ];
 const ALWAYS_SHOW = new Set(['route', 'stroller', 'lactationroom', 'restroom', 'elevator', 'parking']);
 
-function renderPlace(p, site, ctx) {
+function renderPlace(p, site, ctx, regions) {
   const qs = [...new Set(p.mentions.map((m) => m.q))].map((slug) => site.questions.find((q) => q.slug === slug)).filter(Boolean);
   const records = p.detail
     ? DETAIL_FIELDS.filter(([k]) => p.detail[k] || ALWAYS_SHOW.has(k)).map(([k, label]) => `<div class="record-item">
@@ -414,6 +418,7 @@ function renderPlace(p, site, ctx) {
         <p class="page-lead">${p.tel ? `전화번호: <a href="tel:${esc(p.tel.replace(/[^0-9+]/g, ''))}">${esc(p.tel)}</a> · ` : ''}<a href="${esc(mapUrl(p.name))}" target="_blank" rel="noopener noreferrer">네이버 지도에서 찾기</a> · <a href="${esc(p.genrankUrl || GENRANK_HOME)}" target="_blank" rel="noopener noreferrer">GenRank.com에서 원문 보기</a> · ${esc(weekLabel(site.week))}</p>
       </section>
       ${matchNote ? `<p class="place-note">${matchNote}</p>` : ''}
+      ${placeCourseLink(p, regions)}
 
       <section class="prose-section" aria-labelledby="verdict-heading">
         <h2 id="verdict-heading" class="section-heading">일행별 판정</h2>
@@ -637,13 +642,15 @@ export function weeklyIcs(site, ctx) {
 
 export function renderSite(site, ctx) {
   const files = {};
+  const regions = babyRegions(site);
+  Object.assign(files, renderBaby(regions, site, ctx, shell));
   files['index.html'] = renderIndex(site, ctx);
   files['q/index.html'] = renderQuestionIndex(site, ctx);
   for (const q of site.questions) {
     files[`q/${q.slug}/index.html`] = renderQuestion(q, site, ctx);
     files[`data/q/${q.slug}.json`] = json(qSubset(q, site));
   }
-  for (const p of Object.values(site.places)) files[`p/${p.key}/index.html`] = renderPlace(p, site, ctx);
+  for (const p of Object.values(site.places)) files[`p/${p.key}/index.html`] = renderPlace(p, site, ctx, regions);
   files['facts/index.html'] = renderFacts(site, ctx);
   files['about/index.html'] = renderAbout(site, ctx);
   files['404.html'] = shell({

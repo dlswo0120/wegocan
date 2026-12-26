@@ -9,6 +9,15 @@ ChatGPT, 네이버 AI 브리핑, Claude, Gemini, 구글 AI 개요, 네이버 AI�
 - 쓰는 사람: 아기를 데리고 주말 나들이를 가려는 부모가, AI에게 물어본 장소에 유모차로 들어갈 수 있는지와 수유실·기저귀 교환대가 있는지 전날 밤에 확인합니다. 휠체어 이용자, 걷기 힘든 어르신과 가는 가족도 씁니다.
 - 판정 원칙: 정보가 없으면 막힘이 아니라 모름입니다. 근거가 있을 때만 통과나 막힘이라고 합니다. 전체 규칙은 [src/rules.json](src/rules.json)과 사이트의 「판정 규칙」 페이지에 있습니다.
 
+## 수유 시간 코스
+
+마지막 수유 시각과 간격을 넣으면, 다음 수유 때마다 수유실 기록이 있는 곳에 있도록 하루 코스를 짭니다(`/baby/`).
+
+- AI 추천(GenRank.com)만으로는 수유실을 알 수 없고, 무장애 정보(한국관광공사)만으로는 어디가 인기 있는지 알 수 없습니다. 두 자료를 이어야 나오는 코스입니다.
+- 계산은 [src/lib/plan.mjs](src/lib/plan.mjs) 하나에 있습니다. 첫 HTML, 브라우저, 달력 파일(`/api/alarm`)이 같은 파일을 씁니다.
+- 이동 시간은 직선거리로 어림합니다. 문 여는 시간과 쉬는 날은 확인하지 못하며, 화면에도 그렇게 적습니다.
+- 수유실을 맞추지 못하면 못 맞췄다고 표시합니다. 입력한 시각은 저장하지 않습니다.
+
 ## 실행
 
 Node.js 20 이상이 필요합니다.
@@ -75,7 +84,7 @@ AI 답 원문은 저장하지 않습니다. 장소 이름, 순위, 접근성 단
 
 ```
 scripts/   pull-genrank, pull-access (받기) · derive (가공) · build (정적 사이트)
-src/lib/   extract(답에서 필요한 것만) · match(이름 맞추기) · judge(판정) · derive · html
+src/lib/   extract(답에서 필요한 것만) · match(이름 맞추기) · judge(판정) · derive · html · plan(수유 시간 코스 계산) · planview(그 결과 화면) · baby(지역별 장소)
 src/       render.js(페이지) · og.js(공유 그림) · rules.json(판정 규칙)
 src/templates/index.html  첫 화면 틀(AI Studio 디자인)
 static/    game.js(코스 굴러가기) · wave.js(맨 위 물결 도로) · style.css · fonts/(Pretendard, OFL)

@@ -10,6 +10,7 @@ def tc(i, name, ok, detail=''):
     R.append((i, name, bool(ok), str(detail))); print(('PASS' if ok else 'FAIL'), i, name, '' if ok else f'-> {detail}', flush=True)
 SYM = {'pass': '○ 통과', 'partial': '△ 일부 막힘', 'block': '× 막힘', 'unknown': '? 모름'}
 VIEWS = [(320, 568), (360, 780), (375, 667), (390, 844), (430, 932), (768, 1024), (1280, 900)]
+REGIONS = ['seoul', 'gyeonggi', 'gangwon', 'chungcheong', 'jeolla', 'daegu', 'busan', 'jeju']
 NOSHARE = "delete Navigator.prototype.share"
 
 async def roll(pg):
@@ -40,7 +41,7 @@ async def main():
         await pg.goto(B + '/'); first = await pg.get_attribute('.stop-place-name a', 'href')
         slugs = await pg.evaluate("fetch('/q/').then(r=>r.text()).then(t=>[...new Set([...t.matchAll(/href=\"\\/q\\/([^\"/]+)\\//g)].map(m=>m[1]))])")
         bad = []
-        pages = ['/', '/?view=result', '/q/', f'/q/{slugs[0]}/', first, '/facts/', '/about/', '/404.html']
+        pages = ['/', '/?view=result', '/q/', f'/q/{slugs[0]}/', first, '/facts/', '/about/', '/404.html', '/baby/'] + [f'/baby/{r}/' for r in REGIONS]
         for w, h in VIEWS:
             v = watch(await b.new_page(viewport={'width': w, 'height': h}))
             for path in pages:
@@ -184,6 +185,70 @@ async def main():
         await pg.goto(B + '/'); await pg.clock.run_for(300)
         tc('B23', '갱신이 늦으면 지난 자료라고 알림', await pg.is_visible('#notice-stale') and '아직 받지 못했어요' in await pg.inner_text('#notice-stale'))
 
+        # ---- 수유 시간 코스
+        z = watch(await ctx.new_page()); names = lambda: z.locator('.plan-stop h3').all_inner_texts()
+        async def submit(at=None, last=None, gap=None, hours=None, must=None):
+            if at: await z.fill('[name=at]', at)
+            if last: await z.fill('[name=last]', last)
+            if gap: await z.check(f'[name=gap][value="{gap}"]', force=True)
+            if hours: await z.check(f'[name=hours][value="{hours}"]', force=True)
+            if must is not None: await z.select_option('[name=must]', must)
+            await z.click('#plan-form [type=submit]'); await z.wait_for_timeout(120)
+        nojs = await b.new_context(java_script_enabled=False, viewport={'width': 375, 'height': 667}); nj = await nojs.new_page(); bad = []
+        norm = lambda t: re.sub(r'\s+', ' ', t.replace('다른 곳으로 바꾸기', '')).strip()
+        for r in REGIONS:
+            await nj.goto(f'{B}/baby/{r}/'); t0 = norm(await nj.inner_text('#plan-result'))
+            await z.goto(f'{B}/baby/{r}/'); await z.wait_for_selector('#plan-actions:not([hidden])'); t1 = norm(await z.inner_text('#plan-result'))
+            if t0 != t1 or '수유' not in t0: bad.append((r, t0[:80], t1[:80]))
+        tc('B30', '수유 코스 8개 지역: 자바스크립트 없이도 내용이 있고, 켠 화면과 같음', not bad, bad[:2])
+        bad = []
+        for r in REGIONS:
+            await z.goto(f'{B}/baby/{r}/')
+            for at, last, gap, hrs in [('09:30', '08:50', 120, 8), ('13:10', '11:00', 240, 4), ('11:00', '10:20', 150, 6)]:
+                await submit(at, last, gap, hrs)
+                band = await z.locator('.day-band-feed').all_inner_texts(); cards = await z.locator('.plan-feed-time').all_inner_texts()
+                want = [x.split('\n')[-1] for x in band]; have = [c[:5] for c in cards]
+                q = f'at={at.replace(":", "%3A")}&last={last.replace(":", "%3A")}&gap={gap}&hours={hrs}'
+                if want != have or q not in z.url or not (await names()): bad.append((r, at, want, have, z.url))
+                n1 = await names(); await z.reload(); await z.wait_for_timeout(150)
+                if n1 != await names() or await z.input_value('[name=at]') != at: bad.append((r, 'reload'))
+        tc('B31', '시간을 바꾸면 띠·시간표·주소가 맞고, 새로고침해도 같은 코스', not bad, bad[:3])
+        await z.goto(B + '/baby/seoul/'); bad = []; gone = []
+        for _ in range(6):
+            n0_ = (await names())[0]; k_ = await z.get_attribute('[data-swap]', 'data-swap'); await z.locator('[data-swap]').first.click(); await z.wait_for_timeout(80); gone.append(n0_)
+            if set(gone) & set(await names()) or await z.evaluate('document.activeElement.id') != 'plan-title': bad.append((gone, await names()))
+        await z.select_option('[name=must]', label=await z.evaluate("n=>[...document.querySelectorAll('[name=must] option')].find(o=>o.textContent.startsWith(n)).textContent", gone[0])); await z.click('#plan-form [type=submit]'); await z.wait_for_timeout(100)
+        back = gone[0] in await names(); await z.click('#plan-reset'); await z.wait_for_timeout(80)
+        tc('B32', '다른 곳으로 바꾸기: 뺀 곳이 다시 안 나옴, 다시 고르면 돌아옴, 처음 코스로 되돌리기', not bad and back and '?' not in z.url and gone[0] in await names(), (bad[:2], back))
+        await submit('10:00', '12:00'); n1 = await z.inner_text('#plan-result'); await z.goto(B + '/baby/seoul/?at=10:00&last=03:00'); n2 = await z.inner_text('#plan-result')
+        await z.goto(B + '/baby/seoul/?at=10:00&last=06:00'); n3 = await z.inner_text('#plan-result')
+        tc('B33', '맞지 않는 수유 시각은 바로잡고 알림, 이미 수유 때가 지난 출발도 알림', '늦어서 도착 1시간 전(09:00)' in n1 and '6시간 넘게' in n2 and '09:00' in n2 and '출발 전에 한 번' not in n1 and '출발 전에 한 번 먹이면' in n3, (n1[:200], n2[:200], n3[:200]))
+        bad = []
+        for q in ['?at=<script>&last=zz&gap=-1&hours=1e9&must=<img src=x onerror=alert(1)>&no=,,%00', '?at=99:99', '?no=' + ','.join(['x'] * 500)]:
+            await z.goto(B + '/baby/busan/' + q); await z.wait_for_timeout(100)
+            if not await names() or await z.locator('#plan-result img').count(): bad.append(q[:30])
+        tc('B34', '이상한 주소 값에도 코스가 열림', not bad, bad)
+        await z.goto(B + '/baby/daegu/'); await submit('10:30', '09:00', 150, 6); await z.click('#plan-share'); await z.wait_for_timeout(200); txt = await clip(z); link = txt.split('코스 보기: ')[-1].strip(); n1 = await names(); fb = await z.inner_text('#plan-feedback')
+        await z.goto(link); await z.wait_for_timeout(300); y = await z.evaluate("document.querySelector('#plan-title').getBoundingClientRect().top")
+        tc('B35', '보내기: 글과 링크가 복사되고, 받은 사람은 같은 코스를 결과 위치에서 봄', '복사했어요' in fb and '출처: GenRank.com' in txt and n1 == await names() and all(x in txt for x in n1) and -5 <= y < 200, (fb, y, txt[:200]))
+        href = await z.get_attribute('#plan-ics', 'href'); res = await z.request.get(B + href); ics = await res.text(); feeds = await z.locator('.plan-feed-time').count()
+        nowdays = await z.evaluate("()=>[document.querySelector('#plan-date').value,document.querySelector('#plan-date').min]")
+        await z.fill('#plan-date', '2020-01-01'); await z.dispatch_event('#plan-date', 'change'); await z.wait_for_timeout(80)
+        b400 = [(await z.request.get(B + '/api/alarm' + q)).status for q in ['', '?region=seoul', '?region=__proto__&date=2027-01-01', '?region=seoul&date=2027-02-31', '?region=seoul&date=2027-01-01%0d%0aX']]
+        tc('B36', '달력: 화면과 같은 수유 수와 알림, 지난 날짜 막음, 틀린 요청은 거절', res.status == 200 and 'text/calendar' in res.headers['content-type'] and feeds > 0 and ics.count('BEGIN:VALARM') == feeds and all(x.replace(',', '\\,') in ics.replace('\r\n ', '') for x in n1) and nowdays[0].replace('-', '') in ics and nowdays[0] > nowdays[1] and await z.input_value('#plan-date') == nowdays[0] and b400 == [400] * 5, (res.status, feeds, nowdays, b400))
+        await z.goto(B + '/'); await z.click('.baby-entry'); await z.click('.region-list a[href="/baby/jeju/"]'); await z.locator('.plan-stop h3 a').first.click(); lab = await z.inner_text('.inline-btn--marker'); await z.click('.inline-btn--marker'); await z.wait_for_timeout(200)
+        want = await z.evaluate("document.querySelector('[name=must]').selectedOptions[0].textContent.replace(' (수유실 있음)','')")
+        tc('B37', '첫 화면 → 지역 → 장소 → 그 장소를 넣은 코스로 이어짐', want in await names() and want in lab, (want, lab, z.url))
+        await z.goto(B + '/baby/seoul/'); await z.focus('[name=gap]:checked'); await z.keyboard.press('ArrowRight'); g = await z.evaluate("document.querySelector('[name=gap]:checked').value"); await z.focus('#plan-form [type=submit]'); await z.keyboard.press('Enter'); await z.wait_for_timeout(100)
+        tc('B38', '키보드만으로 간격을 바꾸고 코스를 짬, 결과를 화면 읽기에 알림', g == '210' and 'gap=210' in z.url and '수유' in await z.text_content('#plan-live'), (g, z.url))
+        small = await z.evaluate("[...document.querySelectorAll('button,.question-chip,.pick,input[type=time],input[type=date],select,.stop-meta a')].filter(e=>e.offsetParent&&!e.closest('[hidden]')).map(e=>[e.textContent.trim().slice(0,14),Math.round(e.getBoundingClientRect().height)]).filter(x=>x[1]<(x[0].startsWith('네이버')||x[0].startsWith('GenRank')?20:36))")
+        tc('B39', '수유 코스에서 누르는 곳 크기', not small, small[:5])
+
+        c6 = await b.new_context(viewport={'width': 375, 'height': 667}); st = watch(await c6.new_page()); await st.goto(B + '/baby/seoul/'); h0 = await st.is_visible('#baby-stale')
+        nw = await st.evaluate('BABY.nextWeek'); await st.clock.set_fixed_time(nw + 'T00:00:00+09:00'); await st.reload(); h1 = await st.is_visible('#baby-stale')
+        await st.evaluate('0'); c7 = await b.new_context(viewport={'width': 375, 'height': 667}); st = watch(await c7.new_page()); await st.clock.set_fixed_time('2027-06-01T00:00:00+09:00'); await st.goto(B + '/baby/seoul/')
+        tc('B40', '수유 코스도 갱신이 늦으면 지난 자료라고 알리고, 평소에는 알리지 않음', not h0 and not h1 and await st.is_visible('#baby-stale') and '아직 받지 못했어요' in await st.inner_text('#baby-stale'), (h0, h1))
+
         # ---- 키보드·동작 줄이기·접근성
         k = watch(await ctx.new_page()); await k.goto(B + '/'); await k.focus('.ai-tab[aria-selected=true]'); a1 = await T(k); await k.keyboard.press('ArrowRight'); a2 = await T(k)
         tc('B24', 'AI 탭을 방향키로 바꿈', a1 != a2 and await k.evaluate("document.activeElement.getAttribute('aria-selected')") == 'true')
@@ -193,7 +258,7 @@ async def main():
         tc('B26', '누르는 곳 최소 24px', not small, small[:5])
         if AXE:
             out = {}
-            for path in ['/', '/?view=result', '/q/', f'/q/{slugs[0]}/', first, '/facts/', '/about/']:
+            for path in ['/', '/?view=result', '/q/', f'/q/{slugs[0]}/', first, '/facts/', '/about/', '/baby/', '/baby/seoul/', '/baby/jeju/?at=16:00&last=09:30&gap=120&hours=4']:
                 await k.goto(B + path); await k.wait_for_timeout(300); await k.add_script_tag(path=AXE)
                 for v in await k.evaluate("axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21aa']}).then(r=>r.violations.map(v=>[v.id,v.impact,v.nodes.length,v.nodes[0].html.slice(0,140),(v.nodes[0].any[0]||{}).message]))"): out.setdefault(v[0], []).append((path, *v[1:]))
             tc('B27', '접근성 자동 검사(WCAG 2.1 AA) 위반 없음', not out, json.dumps(out, ensure_ascii=False)[:1500])
