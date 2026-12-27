@@ -1917,3 +1917,31 @@ mark.hl {
 }
 .region-count { font-size: var(--text-small); font-weight: 700; color: var(--pass); align-self: center; }
 .region-sample { grid-column: 1 / -1; font-size: var(--text-small); color: var(--ink-muted); }
+
+/* 폰을 엎으면 수유 시작 */
+.feed-open { display: flex; align-items: center; gap: 14px; width: 100%; margin: 8px 0 6px; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 12px; background-color: var(--marker); color: var(--ink); text-align: left; }
+.feed-open[hidden] { display: none; }
+.feed-open .flip-phone { flex: none; width: 44px; height: 44px; }
+.feed-open strong { display: block; font-size: var(--text-place); line-height: 1.35; }
+.feed-open span span { display: block; font-size: var(--text-small); }
+.feed-open.is-feeding { background-color: var(--ink); color: var(--paper); }
+
+.feed-mode { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 24px 24px calc(24px + env(safe-area-inset-bottom)); border: 0; background-color: var(--ink); color: var(--paper); text-align: center; }
+.feed-mode[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.feed-mode .flip-phone { width: 120px; height: 120px; margin-bottom: 20px; color: var(--marker); }
+.feed-mode[data-state='ready'] .flip-phone { animation: flip-hint 2.4s ease-in-out infinite; }
+.feed-mode[data-state='ready'] .feed-time, .feed-mode[data-state='feeding'] .flip-phone, .feed-mode[data-state='done'] .flip-phone { display: none; }
+.feed-time { margin: 0 0 8px; color: var(--marker); font-size: 76px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.feed-title { margin: 0 0 10px; font-size: var(--text-title); font-weight: 800; line-height: 1.35; outline: none; }
+.feed-text { text-wrap: balance; max-width: 330px; margin: 0; font-size: var(--text-body); line-height: 1.6; }
+.feed-sensor { min-height: 22px; max-width: 330px; margin: 14px 0 0; font-size: var(--text-small); opacity: 0.85; }
+.feed-buttons { width: 100%; max-width: 340px; margin-top: 24px; }
+.feed-main { width: 100%; min-height: 56px; border: 0; border-radius: 12px; background-color: var(--marker); color: var(--ink); font-size: var(--text-place); font-weight: 700; }
+.feed-sub { min-height: 48px; margin-top: 8px; padding: 0 16px; border: 0; background: none; color: var(--paper); font-size: var(--text-body); text-decoration: underline; text-underline-offset: 4px; }
+.feed-mode button:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
+@keyframes flip-hint { 0%, 25% { transform: rotate(-14deg) translateY(-10px); } 60%, 100% { transform: none; } }
+
+.load-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.load-notice[hidden] { display: none; }
+.load-notice p { flex: 1 1 200px; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .feed-mode[data-state='ready'] .flip-phone { animation: none; } }

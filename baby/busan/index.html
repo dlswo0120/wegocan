@@ -54,6 +54,7 @@
       </nav>
 
       <p id="baby-stale" class="notice-banner" role="status" hidden></p>
+      <div id="load-notice" class="notice-banner load-notice" role="alert" hidden><p id="load-text"></p><button type="button" id="load-retry" class="inline-btn">다시 불러오기</button></div>
       <form id="plan-form" class="plan-form">
         <div class="plan-times">
           <label class="plan-field"><span class="field-label">첫 장소 도착</span><input type="time" name="at" value="10:00" min="07:00" max="17:00" step="300" required /></label>
@@ -77,6 +78,10 @@
           <div class="day-band-names"><span style="left:18.91%;width:27.61%">부산 해운대해수욕장</span><span style="left:48.02%;width:27.61%">부산 엑스 더 스카이</span><span style="left:81.09%;width:31.58%">롯데프리미엄아울렛 동부산점</span></div>
         </div>
         <p class="page-lead">부산·울산·경남 · 10:00부터 15:25까지 3곳 · 마지막 수유 09:00, 3시간 간격</p>
+        <button type="button" id="feed-open" class="feed-open" hidden>
+        <svg class="flip-phone" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 56h52"/><rect x="12" y="44" width="40" height="8" rx="3" fill="currentColor"/><path d="M14 30a19 19 0 0 1 32-9"/><path d="M47 11l0 11l-11 0"/></svg>
+        <span><strong id="feed-open-title">폰을 엎으면 수유 시작</strong><span id="feed-open-text">들면 끝나고, 남은 코스를 다시 짜요</span></span>
+      </button>
         
         <ol class="plan-list">
           <li class="plan-stop">
@@ -213,12 +218,24 @@
 
       
 
+      <dialog id="feed-mode" class="feed-mode" aria-labelledby="feed-title" data-state="ready">
+        <svg class="flip-phone" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 56h52"/><rect x="12" y="44" width="40" height="8" rx="3" fill="currentColor"/><path d="M14 30a19 19 0 0 1 32-9"/><path d="M47 11l0 11l-11 0"/></svg>
+        <p id="feed-time" class="feed-time" aria-hidden="true">00:00</p>
+        <h2 id="feed-title" class="feed-title">폰을 엎어 놓으세요</h2>
+        <p id="feed-text" class="feed-text" aria-live="polite">화면이 바닥을 보면 수유를 시작한 것으로 재요. 다 먹이고 폰을 들면 끝나요.</p>
+        <p id="feed-sensor" class="feed-sensor" role="status"></p>
+        <div class="feed-buttons">
+          <button type="button" id="feed-main" class="feed-main">단추로 시작하기</button>
+          <button type="button" id="feed-sub" class="feed-sub">닫기</button>
+        </div>
+      </dialog>
+
       <section class="prose-section prose-section--last" aria-labelledby="how-title">
         <h2 id="how-title" class="section-heading">코스를 짜는 방법</h2>
         <ol class="rule-list">
           <li>GenRank.com이 모은 이번 주 AI 답에서 추천된 곳 가운데, 한국관광공사 무장애 여행 정보로 ‘아기와 함께 통과’인 곳만 씁니다. 음식점, 숙소, 물놀이장은 뺍니다.</li>
           <li>마지막 수유 시각에 고른 간격을 더해 다음 수유 시각을 정합니다. 그 시각에 수유실 기록이 있는 곳에 있도록 순서와 머무는 시간을 맞춥니다. 45분까지 당기거나 20분까지 늦춥니다.</li>
-          <li>실제로 먹인 시각을 누르면, 이미 다녀온 곳은 그대로 두고 남은 시간만 다시 짭니다.</li>
+          <li>폰을 엎어 잰 시각이나 누른 시각을 넣으면, 이미 다녀온 곳은 그대로 두고 남은 시간만 다시 짭니다. 25분보다 오래 먹이면 그만큼 더 머뭅니다. 기울기와 잰 시간은 휴대폰 밖으로 보내지 않습니다.</li>
           <li>조건이 같으면 여러 AI가 추천한 곳, 가까운 곳, 수유실 위치가 적힌 곳, 기저귀 교환대가 있는 곳을 먼저 고릅니다.</li>
           <li>이동 시간은 직선거리로 어림한 값입니다. 가까우면 유모차로 걷는 속도로, 멀면 차로 가며 타고 내리는 15분을 더합니다. 길이 막히면 더 걸립니다.</li>
           <li>문 여는 시간과 쉬는 날, 수유실을 지금 쓸 수 있는지는 확인하지 못합니다. 가기 전에 꼭 확인해 주세요.</li>
@@ -241,6 +258,14 @@
       </div>
     </footer>
     <script>window.BABY={"id":"busan","name":"부산·울산·경남","week":"2026년 12월 20일 측정","nextWeek":"2026-12-27","models":{"openai/gpt-6-luna":"ChatGPT","serpapi/naver-ai-overview":"네이버 AI 브리핑","anthropic/claude-haiku-5.5":"Claude","google/gemini-3.5-flash-lite":"Gemini","serpapi/google-ai-overview":"구글 AI 개요","serpapi/naver-ai-mode":"네이버 AI탭"},"places":[{"k":"광안리","cid":"126078","n":"광안리","x":129.1189760936,"y":35.1531932737,"t":"12","ai":["anthropic/claude-haiku-5.5","serpapi/google-ai-overview","serpapi/naver-ai-overview","serpapi/naver-ai-mode","google/gemini-3.5-flash-lite"],"room":false,"note":"","diaper":true,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/광안리","nw":false},{"k":"부산-해운대해수욕장","cid":"126081","n":"부산 해운대해수욕장","x":129.1602785648,"y":35.1590840227,"t":"12","ai":["anthropic/claude-haiku-5.5","serpapi/naver-ai-mode","serpapi/google-ai-overview","serpapi/naver-ai-overview","google/gemini-3.5-flash-lite"],"room":false,"note":"","diaper":true,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/해운대","nw":false},{"k":"감천문화마을","cid":"1997221","n":"감천문화마을","x":129.0105969965,"y":35.0974606978,"t":"12","ai":["serpapi/google-ai-overview","serpapi/naver-ai-overview","google/gemini-3.5-flash-lite"],"room":true,"note":"","diaper":true,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/감천문화마을","nw":false},{"k":"국립해양박물관","cid":"1825843","n":"국립해양박물관","x":129.0802910274,"y":35.0785003395,"t":"14","ai":["anthropic/claude-haiku-5.5","google/gemini-3.5-flash-lite","openai/gpt-6-luna"],"room":true,"note":"2,4층, 4층에 전자레인지 있음","diaper":true,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/국립해양박물관","nw":false},{"k":"롯데프리미엄아울렛-동부산점","cid":"1993017","n":"롯데프리미엄아울렛 동부산점","x":129.2127644188,"y":35.1921894462,"t":"38","ai":["anthropic/claude-haiku-5.5","google/gemini-3.5-flash-lite","serpapi/naver-ai-overview"],"room":true,"note":"1층","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/롯데프리미엄아울렛-동부산점","nw":false},{"k":"자갈치시장","cid":"132190","n":"자갈치시장","x":129.0305757138,"y":35.0966111701,"t":"38","ai":["serpapi/google-ai-overview","google/gemini-3.5-flash-lite","openai/gpt-6-luna"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/자갈치시장","nw":false},{"k":"국제시장-시장","cid":"132191","n":"국제시장 (시장)","x":129.0281852526,"y":35.101319054,"t":"38","ai":["serpapi/google-ai-overview","google/gemini-3.5-flash-lite"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/국제시장-시장","nw":false},{"k":"롯데월드-어드벤처-부산","cid":"2815627","n":"롯데월드 어드벤처 부산","x":129.2129698479,"y":35.1960278871,"t":"12","ai":["google/gemini-3.5-flash-lite","serpapi/naver-ai-mode"],"room":true,"note":"조이풀메도우존 파머스 테이블 옆","diaper":false,"rent":true,"long":true,"g":"https://www.genrank.com/ko-kr/e/롯데월드-어드벤처-부산","nw":false},{"k":"부산-부평깡통시장","cid":"1878218","n":"부산 부평깡통시장","x":129.026020573,"y":35.1015591974,"t":"38","ai":["anthropic/claude-haiku-5.5","google/gemini-3.5-flash-lite"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/부산-부평깡통시장","nw":false},{"k":"부산-엑스-더-스카이","cid":"2668973","n":"부산 엑스 더 스카이","x":129.1680138925,"y":35.1613422355,"t":"12","ai":["anthropic/claude-haiku-5.5","serpapi/naver-ai-mode"],"room":true,"note":"98층/여성휴게실","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/부산-엑스-더-스카이","nw":false},{"k":"블루라인파크","cid":"2672393","n":"블루라인파크","x":129.191400312,"y":35.161248012,"t":"12","ai":["google/gemini-3.5-flash-lite","serpapi/google-ai-overview"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/블루라인파크","nw":false},{"k":"진하-해수욕장","cid":"126096","n":"진하 해수욕장","x":129.345975785,"y":35.3838546792,"t":"12","ai":["serpapi/google-ai-overview","serpapi/naver-ai-mode"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/진하-해수욕장","nw":true},{"k":"f1963","cid":"2456767","n":"F1963","x":129.1154850253,"y":35.1767449923,"t":"12","ai":["serpapi/google-ai-overview"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/f1963","nw":true},{"k":"거창-항노화-힐링랜드","cid":"2756141","n":"거창 항노화 힐링랜드","x":128.0409044186,"y":35.7367096734,"t":"12","ai":["serpapi/google-ai-overview"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/거창-항노화-힐링랜드","nw":true},{"k":"더베이101","cid":"2350092","n":"더베이101","x":129.1520693211,"y":35.1565836936,"t":"12","ai":["google/gemini-3.5-flash-lite"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/더베이101","nw":false},{"k":"디피랑","cid":"2679716","n":"디피랑","x":128.4284783188,"y":34.8420612858,"t":"12","ai":["openai/gpt-6-luna"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/디피랑","nw":true},{"k":"마린시티","cid":"2617724","n":"마린시티","x":129.1436274243,"y":35.1559924074,"t":"12","ai":["google/gemini-3.5-flash-lite"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/마린시티","nw":true},{"k":"부산-청사포","cid":"129602","n":"부산 청사포","x":129.1921894445,"y":35.1604039113,"t":"12","ai":["serpapi/google-ai-overview"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/부산-청사포","nw":false},{"k":"부산현대미술관","cid":"2605688","n":"부산현대미술관","x":128.9426918887,"y":35.1093302595,"t":"14","ai":["anthropic/claude-haiku-5.5"],"room":true,"note":"","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/부산현대미술관","nw":false},{"k":"사천-바다케이블카","cid":"2606216","n":"사천 바다케이블카","x":128.0532673355,"y":34.9338110847,"t":"12","ai":["anthropic/claude-haiku-5.5"],"room":true,"note":"대방정류장 2층","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/사천-바다케이블카","nw":true},{"k":"송정해수욕장","cid":"126080","n":"송정해수욕장","x":129.199722,"y":35.178728,"t":"12","ai":["serpapi/naver-ai-overview"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/송정해수욕장","nw":false},{"k":"울산대공원-동물원","cid":"2002486","n":"울산대공원 동물원","x":129.2940111707,"y":35.5307621659,"t":"12","ai":["serpapi/naver-ai-overview"],"room":true,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/울산대공원-동물원","nw":false},{"k":"진주성","cid":"126833","n":"진주성","x":128.0802537617,"y":35.1897050219,"t":"12","ai":["google/gemini-3.5-flash-lite"],"room":false,"note":"","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/진주성","nw":false},{"k":"촉석루","cid":"126217","n":"촉석루","x":128.0818480652,"y":35.1893773114,"t":"12","ai":["google/gemini-3.5-flash-lite"],"room":false,"note":"","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/촉석루","nw":false},{"k":"통영중앙전통시장","cid":"584712","n":"통영중앙전통시장","x":128.4246112443,"y":34.8452907209,"t":"38","ai":["serpapi/google-ai-overview"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/통영중앙전통시장","nw":false},{"k":"해인사","cid":"126175","n":"해인사","x":128.0970984167,"y":35.8005261029,"t":"12","ai":["serpapi/google-ai-overview"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/해인사","nw":false}]}</script>
-    <script type="module" src="/baby.js"></script>
+    <script>(function(){var n=document.getElementById('load-notice'),t=document.getElementById('load-text');
+function show(m){t.textContent=m;n.hidden=false}
+window.loadFail=function(){clearTimeout(slow);show('시각을 바꾸는 기능을 불러오지 못했어요. 아래 예시 코스는 그대로 볼 수 있어요.')};
+window.loadDone=function(){clearTimeout(slow);n.hidden=true};
+var slow=setTimeout(function(){show('연결이 느려요. 아래 예시 코스를 먼저 보세요. 다 받으면 시각을 바꿀 수 있어요.')},4000);
+document.getElementById('load-retry').onclick=function(){location.reload()};
+window.addEventListener('offline',function(){show('인터넷이 끊겼어요. 지금 화면의 코스는 계속 쓸 수 있고, 달력에 넣기만 잠시 안 돼요.')});
+window.addEventListener('online',function(){n.hidden=true})})()</script>
+    <script type="module" src="/baby.js" onerror="loadFail()"></script>
   </body>
 </html>

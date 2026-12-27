@@ -54,6 +54,7 @@
       </nav>
 
       <p id="baby-stale" class="notice-banner" role="status" hidden></p>
+      <div id="load-notice" class="notice-banner load-notice" role="alert" hidden><p id="load-text"></p><button type="button" id="load-retry" class="inline-btn">다시 불러오기</button></div>
       <form id="plan-form" class="plan-form">
         <div class="plan-times">
           <label class="plan-field"><span class="field-label">첫 장소 도착</span><input type="time" name="at" value="10:00" min="07:00" max="17:00" step="300" required /></label>
@@ -77,6 +78,10 @@
           <div class="day-band-names"><span style="left:18.91%;width:28.93%">전주 남부시장</span><span style="left:49.34%;width:28.93%">전주 경기전</span><span style="left:81.09%;width:30.25%">전주 한옥마을</span></div>
         </div>
         <p class="page-lead">광주·전라 · 10:00부터 15:25까지 3곳 · 마지막 수유 09:00, 3시간 간격</p>
+        <button type="button" id="feed-open" class="feed-open" hidden>
+        <svg class="flip-phone" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 56h52"/><rect x="12" y="44" width="40" height="8" rx="3" fill="currentColor"/><path d="M14 30a19 19 0 0 1 32-9"/><path d="M47 11l0 11l-11 0"/></svg>
+        <span><strong id="feed-open-title">폰을 엎으면 수유 시작</strong><span id="feed-open-text">들면 끝나고, 남은 코스를 다시 짜요</span></span>
+      </button>
         
         <ol class="plan-list">
           <li class="plan-stop">
@@ -208,12 +213,24 @@
 
       
 
+      <dialog id="feed-mode" class="feed-mode" aria-labelledby="feed-title" data-state="ready">
+        <svg class="flip-phone" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 56h52"/><rect x="12" y="44" width="40" height="8" rx="3" fill="currentColor"/><path d="M14 30a19 19 0 0 1 32-9"/><path d="M47 11l0 11l-11 0"/></svg>
+        <p id="feed-time" class="feed-time" aria-hidden="true">00:00</p>
+        <h2 id="feed-title" class="feed-title">폰을 엎어 놓으세요</h2>
+        <p id="feed-text" class="feed-text" aria-live="polite">화면이 바닥을 보면 수유를 시작한 것으로 재요. 다 먹이고 폰을 들면 끝나요.</p>
+        <p id="feed-sensor" class="feed-sensor" role="status"></p>
+        <div class="feed-buttons">
+          <button type="button" id="feed-main" class="feed-main">단추로 시작하기</button>
+          <button type="button" id="feed-sub" class="feed-sub">닫기</button>
+        </div>
+      </dialog>
+
       <section class="prose-section prose-section--last" aria-labelledby="how-title">
         <h2 id="how-title" class="section-heading">코스를 짜는 방법</h2>
         <ol class="rule-list">
           <li>GenRank.com이 모은 이번 주 AI 답에서 추천된 곳 가운데, 한국관광공사 무장애 여행 정보로 ‘아기와 함께 통과’인 곳만 씁니다. 음식점, 숙소, 물놀이장은 뺍니다.</li>
           <li>마지막 수유 시각에 고른 간격을 더해 다음 수유 시각을 정합니다. 그 시각에 수유실 기록이 있는 곳에 있도록 순서와 머무는 시간을 맞춥니다. 45분까지 당기거나 20분까지 늦춥니다.</li>
-          <li>실제로 먹인 시각을 누르면, 이미 다녀온 곳은 그대로 두고 남은 시간만 다시 짭니다.</li>
+          <li>폰을 엎어 잰 시각이나 누른 시각을 넣으면, 이미 다녀온 곳은 그대로 두고 남은 시간만 다시 짭니다. 25분보다 오래 먹이면 그만큼 더 머뭅니다. 기울기와 잰 시간은 휴대폰 밖으로 보내지 않습니다.</li>
           <li>조건이 같으면 여러 AI가 추천한 곳, 가까운 곳, 수유실 위치가 적힌 곳, 기저귀 교환대가 있는 곳을 먼저 고릅니다.</li>
           <li>이동 시간은 직선거리로 어림한 값입니다. 가까우면 유모차로 걷는 속도로, 멀면 차로 가며 타고 내리는 15분을 더합니다. 길이 막히면 더 걸립니다.</li>
           <li>문 여는 시간과 쉬는 날, 수유실을 지금 쓸 수 있는지는 확인하지 못합니다. 가기 전에 꼭 확인해 주세요.</li>
@@ -236,6 +253,14 @@
       </div>
     </footer>
     <script>window.BABY={"id":"jeolla","name":"광주·전라","week":"2026년 12월 20일 측정","nextWeek":"2026-12-27","models":{"openai/gpt-6-luna":"ChatGPT","serpapi/naver-ai-overview":"네이버 AI 브리핑","anthropic/claude-haiku-5.5":"Claude","google/gemini-3.5-flash-lite":"Gemini","serpapi/google-ai-overview":"구글 AI 개요","serpapi/naver-ai-mode":"네이버 AI탭"},"places":[{"k":"전주-한옥마을","cid":"264284","n":"전주 한옥마을","x":127.1536126138,"y":35.8182727649,"t":"12","ai":["anthropic/claude-haiku-5.5","google/gemini-3.5-flash-lite","serpapi/google-ai-overview","serpapi/naver-ai-overview"],"room":true,"note":"전주공예품전시관, 한옥마을 관광안내소, 오목대 관광안내소","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/전주-한옥마을","nw":false},{"k":"아쿠아플라넷-여수","cid":"2037230","n":"아쿠아플라넷 여수","x":127.7487114698,"y":34.746260406,"t":"14","ai":["anthropic/claude-haiku-5.5","google/gemini-3.5-flash-lite","serpapi/google-ai-overview"],"room":true,"note":"1층","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/아쿠아플라넷-여수","nw":false},{"k":"관방제림","cid":"128981","n":"관방제림","x":126.9858,"y":35.3239,"t":"12","ai":["serpapi/naver-ai-overview"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/관방제림","nw":false},{"k":"광주호-호수생태원","cid":"129443","n":"광주호 호수생태원","x":127.0012,"y":35.1843,"t":"12","ai":["serpapi/google-ai-overview"],"room":false,"note":"","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/광주호-호수생태원","nw":true},{"k":"국립광주박물관","cid":"129782","n":"국립광주박물관","x":126.8830500275,"y":35.1890008363,"t":"14","ai":["anthropic/claude-haiku-5.5"],"room":true,"note":"어린이 박물관","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/국립광주박물관","nw":false},{"k":"국립나주박물관","cid":"1906729","n":"국립나주박물관","x":126.6597779939,"y":34.9147740343,"t":"14","ai":["anthropic/claude-haiku-5.5"],"room":true,"note":"1층여자화장실 옆","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/국립나주박물관","nw":true},{"k":"국립무형유산원","cid":"3352874","n":"국립무형유산원","x":127.1596491581,"y":35.8098619464,"t":"14","ai":["serpapi/google-ai-overview"],"room":true,"note":"열린마루 내 1층에 수유실 있음","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/국립무형유산원","nw":true},{"k":"국립전주박물관","cid":"129786","n":"국립전주박물관","x":127.0897035135,"y":35.8012786831,"t":"14","ai":["openai/gpt-6-luna"],"room":true,"note":"1층","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/국립전주박물관","nw":false},{"k":"군산공설시장","cid":"132313","n":"군산공설시장","x":126.7202895918,"y":35.9832032813,"t":"38","ai":["serpapi/naver-ai-overview"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/군산공설시장","nw":false},{"k":"담양-죽녹원","cid":"128834","n":"담양 죽녹원","x":126.9855590131,"y":35.3277583239,"t":"12","ai":["anthropic/claude-haiku-5.5"],"room":false,"note":"","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/담양-죽녹원","nw":false},{"k":"목포-동부시장","cid":"1143723","n":"목포 동부시장","x":126.3930277113,"y":34.8043935253,"t":"38","ai":["anthropic/claude-haiku-5.5"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/목포-동부시장","nw":false},{"k":"목포자연사박물관","cid":"129780","n":"목포자연사박물관","x":126.4209590842,"y":34.7936760728,"t":"14","ai":["serpapi/naver-ai-overview"],"room":false,"note":"","diaper":false,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/목포자연사박물관","nw":true},{"k":"목포종합수산시장","cid":"1057716","n":"목포종합수산시장","x":126.3898402955,"y":34.7880039118,"t":"38","ai":["anthropic/claude-haiku-5.5"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/목포종합수산시장","nw":false},{"k":"방죽포","cid":"126282","n":"방죽포","x":127.793118,"y":34.630657,"t":"12","ai":["openai/gpt-6-luna"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/방죽포","nw":false},{"k":"순천만-습지","cid":"126730","n":"순천만 습지","x":127.5092830428,"y":34.8858016084,"t":"12","ai":["anthropic/claude-haiku-5.5"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/순천만-습지","nw":false},{"k":"순천만국가정원","cid":"1919548","n":"순천만국가정원","x":127.4996986297,"y":34.9286032064,"t":"12","ai":["anthropic/claude-haiku-5.5"],"room":true,"note":"","diaper":false,"rent":true,"long":true,"g":"https://www.genrank.com/ko-kr/e/순천만국가정원","nw":false},{"k":"여수해상케이블카","cid":"1997202","n":"여수해상케이블카","x":127.7393060661,"y":34.7307586808,"t":"12","ai":["google/gemini-3.5-flash-lite"],"room":true,"note":"1층 사무실","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/여수해상케이블카","nw":false},{"k":"전주-경기전","cid":"147656","n":"전주 경기전","x":127.1500212472,"y":35.8141717863,"t":"12","ai":["anthropic/claude-haiku-5.5"],"room":true,"note":"경기전 여행자라운지","diaper":true,"rent":true,"long":false,"g":"https://www.genrank.com/ko-kr/e/전주-경기전","nw":false},{"k":"전주-남부시장","cid":"132326","n":"전주 남부시장","x":127.1475365896,"y":35.8127838738,"t":"38","ai":["openai/gpt-6-luna"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/전주-남부시장","nw":false},{"k":"춘향테마파크","cid":"2519182","n":"춘향테마파크","x":127.3868173225,"y":35.4018655892,"t":"12","ai":["anthropic/claude-haiku-5.5"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/춘향테마파크","nw":true},{"k":"하멜등대","cid":"2612863","n":"하멜등대","x":127.7471,"y":34.7364,"t":"12","ai":["google/gemini-3.5-flash-lite"],"room":false,"note":"","diaper":false,"rent":false,"long":false,"g":"https://www.genrank.com/ko-kr/e/하멜등대","nw":false}]}</script>
-    <script type="module" src="/baby.js"></script>
+    <script>(function(){var n=document.getElementById('load-notice'),t=document.getElementById('load-text');
+function show(m){t.textContent=m;n.hidden=false}
+window.loadFail=function(){clearTimeout(slow);show('시각을 바꾸는 기능을 불러오지 못했어요. 아래 예시 코스는 그대로 볼 수 있어요.')};
+window.loadDone=function(){clearTimeout(slow);n.hidden=true};
+var slow=setTimeout(function(){show('연결이 느려요. 아래 예시 코스를 먼저 보세요. 다 받으면 시각을 바꿀 수 있어요.')},4000);
+document.getElementById('load-retry').onclick=function(){location.reload()};
+window.addEventListener('offline',function(){show('인터넷이 끊겼어요. 지금 화면의 코스는 계속 쓸 수 있고, 달력에 넣기만 잠시 안 돼요.')});
+window.addEventListener('online',function(){n.hidden=true})})()</script>
+    <script type="module" src="/baby.js" onerror="loadFail()"></script>
   </body>
 </html>
