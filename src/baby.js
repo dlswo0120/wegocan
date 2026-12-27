@@ -2,7 +2,7 @@
 // 계산은 lib/plan.mjs, 결과 화면은 lib/planview.mjs. 첫 화면과 지역 페이지는 같은 틀을 씁니다.
 import { esc, weekLabel } from './lib/html.js';
 import { makePlan, DEFAULTS, GAPS, HOURS, gapText, hm } from './lib/plan.mjs';
-import { planHtml, roomText, womenOnly } from './lib/planview.mjs';
+import { planHtml, roomText, womenOnly, PHONE } from './lib/planview.mjs';
 
 const json = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
 const objMark = (name) => { const c = name.charCodeAt(name.length - 1); return c >= 0xac00 && (c - 0xac00) % 28 ? '을' : '를'; };
@@ -16,7 +16,7 @@ const options = (list, cur, label) => list.map((v) => `<option value="${v}"${v =
 const RULES = [
   'GenRank.com이 모은 이번 주 AI 답에서 추천된 곳 가운데, 한국관광공사 무장애 여행 정보로 ‘아기와 함께 통과’인 곳만 씁니다. 음식점, 숙소, 물놀이장은 뺍니다.',
   '마지막 수유 시각에 고른 간격을 더해 다음 수유 시각을 정합니다. 그 시각에 수유실 기록이 있는 곳에 있도록 순서와 머무는 시간을 맞춥니다. 45분까지 당기거나 20분까지 늦춥니다.',
-  '실제로 먹인 시각을 누르면, 이미 다녀온 곳은 그대로 두고 남은 시간만 다시 짭니다.',
+  '폰을 엎어 잰 시각이나 누른 시각을 넣으면, 이미 다녀온 곳은 그대로 두고 남은 시간만 다시 짭니다. 25분보다 오래 먹이면 그만큼 더 머뭅니다. 기울기와 잰 시간은 휴대폰 밖으로 보내지 않습니다.',
   '조건이 같으면 여러 AI가 추천한 곳, 가까운 곳, 수유실 위치가 적힌 곳, 기저귀 교환대가 있는 곳을 먼저 고릅니다.',
   '이동 시간은 직선거리로 어림한 값입니다. 가까우면 유모차로 걷는 속도로, 멀면 차로 가며 타고 내리는 15분을 더합니다. 길이 막히면 더 걸립니다.',
   '문 여는 시간과 쉬는 날, 수유실을 지금 쓸 수 있는지는 확인하지 못합니다. 가기 전에 꼭 확인해 주세요.',
@@ -108,6 +108,7 @@ function page(r, regions, site, ctx, { home }) {
       </nav>
 
       <p id="baby-stale" class="notice-banner" role="status" hidden></p>
+      <div id="load-notice" class="notice-banner load-notice" role="alert" hidden><p id="load-text"></p><button type="button" id="load-retry" class="inline-btn">다시 불러오기</button></div>
       ${form(r)}
 
       <p id="plan-live" class="sr-only" aria-live="polite" aria-atomic="true"></p>
@@ -154,6 +155,18 @@ function page(r, regions, site, ctx, { home }) {
         </ul>
       </section>` : ''}
 
+      <dialog id="feed-mode" class="feed-mode" aria-labelledby="feed-title" data-state="ready">
+        ${PHONE}
+        <p id="feed-time" class="feed-time" aria-hidden="true">00:00</p>
+        <h2 id="feed-title" class="feed-title">폰을 엎어 놓으세요</h2>
+        <p id="feed-text" class="feed-text" aria-live="polite">화면이 바닥을 보면 수유를 시작한 것으로 재요. 다 먹이고 폰을 들면 끝나요.</p>
+        <p id="feed-sensor" class="feed-sensor" role="status"></p>
+        <div class="feed-buttons">
+          <button type="button" id="feed-main" class="feed-main">단추로 시작하기</button>
+          <button type="button" id="feed-sub" class="feed-sub">닫기</button>
+        </div>
+      </dialog>
+
       <section class="prose-section prose-section--last" aria-labelledby="how-title">
         <h2 id="how-title" class="section-heading">코스를 짜는 방법</h2>
         <ol class="rule-list">
@@ -165,8 +178,20 @@ function page(r, regions, site, ctx, { home }) {
 }
 const roomItem = (p) => `<li><a href="/p/${esc(p.k)}/">${esc(p.n)}</a><span>${esc(roomText(p))}</span></li>`;
 
+// 화면 동작 파일을 못 받거나 늦으면 알립니다. 코스는 HTML에 들어 있어 그대로 볼 수 있습니다.
+// 이 부분은 파일을 못 받은 때에 쓰므로 HTML 안에 넣습니다.
+const LOAD_GUARD = `(function(){var n=document.getElementById('load-notice'),t=document.getElementById('load-text');
+function show(m){t.textContent=m;n.hidden=false}
+window.loadFail=function(){clearTimeout(slow);show('시각을 바꾸는 기능을 불러오지 못했어요. 아래 예시 코스는 그대로 볼 수 있어요.')};
+window.loadDone=function(){clearTimeout(slow);n.hidden=true};
+var slow=setTimeout(function(){show('연결이 느려요. 아래 예시 코스를 먼저 보세요. 다 받으면 시각을 바꿀 수 있어요.')},4000);
+document.getElementById('load-retry').onclick=function(){location.reload()};
+window.addEventListener('offline',function(){show('인터넷이 끊겼어요. 지금 화면의 코스는 계속 쓸 수 있고, 달력에 넣기만 잠시 안 돼요.')});
+window.addEventListener('online',function(){n.hidden=true})})()`;
+
 const scripts = (r, site) => `    <script>window.BABY=${json({ id: r.id, name: r.name, week: weekLabel(site.week), nextWeek: site.nextWeek, models: Object.fromEntries(site.models.map((m) => [m.id, m.name])), places: r.places })}</script>
-    <script type="module" src="/baby.js"></script>`;
+    <script>${LOAD_GUARD}</script>
+    <script type="module" src="/baby.js" onerror="loadFail()"></script>`;
 
 export function renderHome(regions, site, ctx, shell) {
   const r = regions[0];

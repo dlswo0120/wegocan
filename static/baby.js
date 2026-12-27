@@ -1,6 +1,7 @@
 // 수유 시간 코스 화면 동작. 계산과 그리기는 빌드 때와 같은 파일(/plan.js, /planview.js)을 씁니다.
 import { makePlan, refeed, toQuery, briefing, hm } from '/plan.js';
 import { planHtml, headline, bandPos } from '/planview.js';
+import { initFeedMode } from '/feed-mode.js';
 
 const D = window.BABY;
 const $ = (s) => document.querySelector(s);
@@ -14,6 +15,7 @@ const home = $('#baby-app').hasAttribute('data-home');
 const base = `/baby/${D.id}/`; // 첫 화면에서 짠 코스도 지역 주소로 공유합니다
 let state = Object.fromEntries(new URLSearchParams(location.search));
 let plan = null;
+let feedMode = null;
 
 const kst = (add = 0) => new Date(Date.now() + 9 * 3600e3 + add * 864e5);
 const today = (add = 0) => kst(add).toISOString().slice(0, 10);
@@ -98,6 +100,7 @@ function draw({ push = false, focus = false, ride = true } = {}) {
   $('#plan-result').innerHTML = planHtml(plan, { region: D.name, models: D.models, week: D.week });
   document.querySelectorAll('[data-swap],.plan-fed').forEach((b) => { b.hidden = false; });
   dayTools();
+  feedMode?.label();
   $('#plan-actions').hidden = !plan.stops.length && !input.no.length;
   $('.plan-cal').hidden = !plan.stops.length;
   $('#plan-share').hidden = !plan.stops.length;
@@ -163,7 +166,7 @@ $('#plan-result').addEventListener('click', (e) => {
   // 앞선 수유는 시간표대로 먹인 것으로 봅니다.
   const fed = [...plan.feeds.slice(0, i).map((f) => f.at), refeed(D.places, plan, i, at).input.fed.at(-1)];
   const which = btn.hasAttribute('data-now') ? '[data-now]' : `[data-d="${btn.dataset.d}"]`;
-  state = { ...formState(), no: plan.input.no.join(','), fed: fed.map(hm).join(',') };
+  state = { ...formState(), no: plan.input.no.join(','), fed: fed.map(hm).join(','), took: plan.input.took.slice(0, i).join(',') };
   const top = btn.getBoundingClientRect().top;
   draw({ push: true, ride: false });
   const nextFeed = plan.feeds[i + 1];
@@ -190,7 +193,27 @@ dateBox.addEventListener('change', () => {
   dayTools();
   calendarLink();
 });
-$('#plan-ics').addEventListener('click', save);
+// 달력 파일은 서버에서 만듭니다. 먼저 받아지는지 보고, 안 되면 화면에 알립니다.
+$('#plan-ics').addEventListener('click', async (e) => {
+  e.preventDefault();
+  save();
+  const { href } = e.currentTarget;
+  const slow = setTimeout(() => say('달력 파일을 만들고 있어요. 연결이 느리면 조금 걸려요.'), 1200);
+  try {
+    const stop = new AbortController();
+    const limit = setTimeout(() => stop.abort(), 12000);
+    const res = await fetch(href, { signal: stop.signal });
+    clearTimeout(limit);
+    const body = res.ok ? await res.text() : '';
+    if (!body.startsWith('BEGIN:VCALENDAR')) throw new Error(String(res.status));
+    clearTimeout(slow);
+    say('');
+    location.href = href;
+  } catch {
+    clearTimeout(slow);
+    say(navigator.onLine === false ? '인터넷이 끊겨 달력 파일을 못 만들었어요. 연결되면 다시 눌러 주세요.' : '달력 파일을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요. 코스는 그대로 있어요.');
+  }
+});
 
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* 아래 방법으로 */ }
@@ -225,6 +248,21 @@ if (D.nextWeek && Date.now() > Date.parse(`${D.nextWeek}T00:00:00+09:00`) + 3 * 
 
 draw();
 savedCard();
+feedMode = initFeedMode({
+  places: D.places,
+  getPlan: () => plan,
+  isDay: () => !!isDay(),
+  // 되돌리기: 재기 전 코스로
+  restore: () => { const old = { state: { ...state }, url: location.href, date: dateBox.value }; return () => { state = old.state; dateBox.value = old.date; draw(); history.replaceState(null, '', old.url); save(); }; },
+  apply: (out) => {
+    const s = out.state;
+    if (out.kind === 'now') dateBox.value = today();
+    state = { ...s, no: s.no.join(','), fed: s.fed.join(','), took: s.took.join(','), date: dateBox.value };
+    draw({ push: true });
+    return plan.feeds.find((f) => !f.fed) || { at: plan.nextFeed, name: '코스가 끝난 뒤', ok: true, after: true };
+  },
+});
+window.loadDone?.();
 if (location.search && !home) $('#plan-title').scrollIntoView({ block: 'start' });
 // 열어 둔 채로 시간이 지나면 남은 시간과 "지금 먹였어요"를 맞춥니다.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { dayTools(); savedCard(); } });

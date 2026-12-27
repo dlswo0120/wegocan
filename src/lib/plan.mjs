@@ -77,9 +77,11 @@ export function cleanInput(raw, places) {
   }
   const keys = new Set(places.map((p) => p.k));
   const no = [...new Set(Array.isArray(raw.no) ? raw.no : String(raw.no || '').split(',').filter(Boolean))].filter((k) => keys.has(k)).slice(0, 20);
-  const fed = (Array.isArray(raw.fed) ? raw.fed : String(raw.fed || '').split(',').map((t) => parseHm(t, null))).filter((t) => Number.isInteger(t)).slice(0, 6);
+  const fed = (Array.isArray(raw.fed) ? raw.fed : String(raw.fed || '').split(',')).map((t) => (typeof t === 'number' ? t : parseHm(t, null))).filter((t) => Number.isInteger(t)).slice(0, 6);
+  // 실제로 걸린 시간(분). 먹인 시각과 같은 순서입니다.
+  const took = (Array.isArray(raw.took) ? raw.took : String(raw.took || '').split(',')).slice(0, fed.length).map((v) => { const m = Math.round(Number(v)); return m > 0 && m <= 120 ? m : 0; });
   const must = keys.has(raw.must) && !no.includes(raw.must) ? raw.must : '';
-  return { at, last, gap, hours: n(raw.hours, HOURS, DEFAULTS.hours), must, no, fed, notes };
+  return { at, last, gap, hours: n(raw.hours, HOURS, DEFAULTS.hours), must, no, fed, took, notes };
 }
 
 // 한 장소에 머무는 동안의 수유. 떠난 뒤 곧 먹을 때가 되면 떠나기 전에 당겨 먹입니다.
@@ -157,7 +159,7 @@ function finish(best, input, end) {
 }
 
 // i번째 수유를 실제로는 actual에 했을 때: 거기까지는 그대로 두고 남은 하루를 다시 짭니다.
-export function refeed(places, plan, i, actual) {
+export function refeed(places, plan, i, actual, took = 0) {
   let seen = 0;
   const si = plan.stops.findIndex((s) => { seen += s.feeds.length; return seen > i; });
   if (si < 0) return plan;
@@ -167,20 +169,22 @@ export function refeed(places, plan, i, actual) {
   const before = i ? plan.feeds[i - 1].at + 30 : 0;
   const at = Math.min(Math.max(actual, s.arrive, before), s.leave + 60);
   // 조금 늦게 먹이면 그만큼 더 머뭅니다.
-  const leave = Math.max(s.leave, at + FEED_MIN);
-  const rest = feedsAt(s.p, at + FEED_MIN, leave, at + input.gap, input.gap, false);
-  const feeds = [...s.feeds.slice(0, fi), { at, due: s.feeds[fi].due, ok: s.p.room, fed: true }, ...rest.feeds];
+  const need = Math.max(FEED_MIN, Math.min(took, 120) + 5);
+  const leave = Math.max(s.leave, at + need);
+  const rest = feedsAt(s.p, at + need, leave, at + input.gap, input.gap, false);
+  const feeds = [...s.feeds.slice(0, fi), { at, due: s.feeds[fi].due, ok: s.p.room, fed: true, took }, ...rest.feeds];
   const stops = [...plan.stops.slice(0, si), { ...s, leave, feeds }];
   const from = { stops, t: leave, due: rest.due, miss: stops.reduce((n, x) => n + x.feeds.filter((f) => !f.ok).length, 0), score: 0 };
-  return finish(search(places, input, plan.limit, from), { ...input, fed: [...input.fed.slice(0, i), at] }, plan.limit);
+  return finish(search(places, input, plan.limit, from), { ...input, fed: [...input.fed.slice(0, i), at], took: Array.from({ length: i + 1 }, (_, k) => (k < i ? input.took[k] || 0 : took)) }, plan.limit);
 }
 
 export function makePlan(places, raw = {}) {
   const input = cleanInput(raw, places);
   const end = Math.min(input.at + input.hours * 60, DAY_END);
   const want = input.fed;
-  let plan = finish(search(places, { ...input, fed: [] }, end, { stops: [], t: input.at, due: input.last + input.gap, miss: 0, score: 0 }), { ...input, fed: [] }, end);
-  for (let i = 0; i < want.length && i < plan.feeds.length; i++) plan = refeed(places, plan, i, want[i]);
+  const spent = input.took;
+  let plan = finish(search(places, { ...input, fed: [] }, end, { stops: [], t: input.at, due: input.last + input.gap, miss: 0, score: 0 }), { ...input, fed: [], took: [] }, end);
+  for (let i = 0; i < want.length && i < plan.feeds.length; i++) plan = refeed(places, plan, i, want[i], spent[i] || 0);
   return plan;
 }
 
@@ -195,6 +199,7 @@ export function toQuery(input, extra = {}) {
   if (input.must) q.set('must', input.must);
   if (input.no.length) q.set('no', input.no.join(','));
   if (input.fed.length) q.set('fed', input.fed.map(hm).join(','));
+  if (input.took.some(Boolean)) q.set('took', input.took.join(','));
   for (const [k, v] of Object.entries(extra)) if (v) q.set(k, v);
   return q.toString();
 }

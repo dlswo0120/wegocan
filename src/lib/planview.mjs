@@ -67,7 +67,7 @@ function stop(s, i, ctx, n0) {
   const move = s.go.min ? `<p class="plan-move">${s.go.walk ? '걸어서' : '차로'} 약 ${s.go.min}분 <span>(직선거리 ${s.go.km / 1.3 < 1 ? `${Math.round((s.go.km / 1.3) * 100) * 10}m` : `${(s.go.km / 1.3).toFixed(1)}km`}로 어림)</span></p>` : '';
   const ais = p.ai.map((id) => ctx.models[id] || id).join(' · ');
   const feeds = s.feeds.map((f, fi) => (f.ok
-    ? `<div class="plan-feed"><p class="plan-feed-time">${hm(f.at)} ${f.fed ? '먹였어요' : '수유'}</p><p class="plan-feed-room">${p.note ? `수유실: ${esc(p.note)}` : esc(roomText(p))}</p>${womenOnly(p.note) ? `<p class="plan-feed-warn">${WOMEN}</p>` : ''}${fedTools(n0 + fi)}</div>`
+    ? `<div class="plan-feed"><p class="plan-feed-time">${hm(f.at)} ${f.fed ? `먹였어요${f.took ? ` · ${f.took}분` : ''}` : '수유'}</p><p class="plan-feed-room">${p.note ? `수유실: ${esc(p.note)}` : esc(roomText(p))}</p>${womenOnly(p.note) ? `<p class="plan-feed-warn">${WOMEN}</p>` : ''}${fedTools(n0 + fi)}</div>`
     : `<div class="plan-feed plan-feed--no"><p class="plan-feed-time">${hm(f.at)} 수유할 때</p><p class="plan-feed-room">${p.room ? '도착이 늦어 수유 시간을 넘겨요. 출발 전에 먼저 먹이거나 시간을 바꿔 보세요.' : '이곳은 수유실 기록이 없어요. 전화로 물어보거나 다른 곳으로 바꿔 보세요.'}</p>${fedTools(n0 + fi)}</div>`)).join('');
   const have = [['수유실', p.room], ['기저귀 교환대', p.diaper], ['유모차 대여', p.rent]];
   return `<li class="plan-stop">
@@ -91,6 +91,8 @@ function stop(s, i, ctx, n0) {
           </li>`;
 }
 
+export const PHONE = '<svg class="flip-phone" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 56h52"/><rect x="12" y="44" width="40" height="8" rx="3" fill="currentColor"/><path d="M14 30a19 19 0 0 1 32-9"/><path d="M47 11l0 11l-11 0"/></svg>';
+
 export function planHtml(plan, ctx) {
   const { input } = plan;
   const notes = input.notes.map((t) => `<p class="plan-note">${esc(t)}</p>`).join('');
@@ -106,6 +108,10 @@ export function planHtml(plan, ctx) {
   return `<h2 id="plan-title" class="section-heading" tabindex="-1"><mark class="hl">${headline(plan)}</mark></h2>
         ${band(plan)}
         <p class="page-lead">${esc(ctx.region)} · ${hm(plan.stops[0].arrive)}부터 ${hm(plan.end)}까지 ${plan.stops.length}곳 · 마지막 수유 ${hm(input.last)}, ${gapText(input.gap)} 간격</p>
+        <button type="button" id="feed-open" class="feed-open" hidden>
+        ${PHONE}
+        <span><strong id="feed-open-title">폰을 엎으면 수유 시작</strong><span id="feed-open-text">들면 끝나고, 남은 코스를 다시 짜요</span></span>
+      </button>
         ${notes}${wait}${shortDay}${input.fed.length ? '<p class="plan-note plan-note--ok">실제로 먹인 시각에 맞춰 남은 코스를 다시 짰어요.</p>' : ''}
         <ol class="plan-list">
           ${plan.stops.map((s, i) => stop(s, i, ctx, plan.stops.slice(0, i).reduce((n, x) => n + x.feeds.length, 0))).join('\n          ')}

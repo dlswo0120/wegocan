@@ -6,6 +6,7 @@ import { makePlan, refeed, cleanInput, roomNote, parseHm, hm, travel, km, toQuer
 import { planHtml, headline, womenOnly } from '../src/lib/planview.mjs';
 import { babyRegions } from '../src/lib/baby.js';
 import { weekLabel } from '../src/lib/html.js';
+import { flipDetector, faceUp, applyFeeding } from '../src/lib/feeding.mjs';
 import { orderFact } from '../src/lib/order.js';
 
 const P = (k, x, y, o = {}) => ({ k, n: k, x, y, t: '14', ai: ['a'], room: true, note: '1층', diaper: true, rent: true, long: false, g: 'https://www.genrank.com/', ...o });
@@ -172,4 +173,34 @@ test('F17 "AI가 부른 순서" 숫자: 따로 센 값과 같고, 순서만 바�
   let ok = 0; for (const r of f.rows) { let t = 600; let prev = null; const st = r.asIs.map((p) => { const a = t + (prev ? travel(prev, p).min : 0); t = a + (p.long ? 180 : 90); prev = p; return [p.room, a, t]; }); for (const d of [720, 900]) if (d <= t && st.some(([room, a, l]) => room && a - 15 <= d && l >= d - 20)) ok++; }
   assert.equal(ok, f.ok);
   if (f.example) { assert.equal(f.example.before.flatMap((s) => s.feeds).filter((x) => x.ok).length, f.example.ok); assert.equal(f.example.after.flatMap((s) => s.feeds).filter((x) => x.ok).length, f.example.best); }
+});
+test('F18 폰 엎기 판단: 엎으면 한 번, 들면 한 번. 흔들림·세우기·옆으로 눕히기에는 반응하지 않는다', () => {
+  const run = (seq) => { const f = flipDetector(); const out = []; let t = 0; for (const [b, g, ms] of seq) for (let k = 0; k < ms; k += 50) { t += 50; const e = f(b, g, t); if (e) out.push(e); } return out; };
+  const types = (s) => run(s).map((e) => e.type);
+  assert.ok(faceUp(0, 0) === 1 && faceUp(180, 0) === -1 && faceUp(-180, 0) === -1 && Math.abs(faceUp(90, 0)) < 1e-9);
+  assert.deepEqual(types([[10, 0, 500], [178, 2, 2000], [20, 0, 1000]]), ['down', 'up']);
+  assert.deepEqual(types([[10, 0, 500], [-176, -4, 2000], [70, 5, 1000]]), ['down', 'up'], '반대쪽으로 엎기');
+  assert.deepEqual(types([[90, 0, 3000], [0, 85, 3000], [0, -85, 3000], [45, 0, 3000], [130, 0, 3000]]), [], '세우기, 옆으로, 비스듬히');
+  assert.deepEqual(types([[178, 0, 400], [10, 0, 400], [178, 0, 400]]), [], '잠깐 뒤집힘');
+  assert.deepEqual(types([[178, 0, 1500], [155, 10, 300], [178, 0, 1000], [140, 0, 300], [178, 0, 1000]]), ['down'], '엎은 채 흔들림');
+  assert.deepEqual(types([[178, 0, 1500], [148, 0, 3000], [178, 0, 1000]]), ['down'], '엎은 채 한쪽이 오래 들림(이불 위)');
+  assert.deepEqual(types([[180, 80, 3000], [-180, -80, 3000]]), [], '옆으로 세움');
+  assert.deepEqual(types([[null, null, 500], [NaN, 0, 500]]), [], '센서 값 없음');
+  const [d, u] = run([[0, 0, 1000], [180, 0, 5000], [0, 0, 1000]]); assert.equal(d.at, 1050); assert.equal(u.at, 6050);
+});
+test('F19 잰 수유를 코스에 넣기: 나들이 날·낮·밤에 맞게, 걸린 만큼 더 머문다', { skip }, () => {
+  for (const r of regions) {
+    const plan = makePlan(r.places, {});
+    const a = applyFeeding({ places: r.places, plan, start: 700, end: 738, day: true }); assert.equal(a.kind, 'day'); assert.equal(a.took, 38);
+    const p = makePlan(r.places, a.state); assert.deepEqual(p.feeds[0].took, 38); assert.equal(p.feeds[0].at, Math.max(700, plan.stops.find((s) => s.feeds.length).arrive));
+    const s0 = p.stops.find((s) => s.feeds.some((f) => f.fed)); assert.ok(s0.leave >= p.feeds[0].at + 43, '걸린 시간 + 5분'); assert.equal(check({ ...p, stops: [], feeds: [], miss: 0, input: { ...p.input, must: '' } }, r.places, {}), null);
+    const again = makePlan(r.places, Object.fromEntries(new URLSearchParams(toQuery(p.input)))); assert.deepEqual(again.stops.map((s) => [s.p.k, s.arrive, s.leave]), p.stops.map((s) => [s.p.k, s.arrive, s.leave]));
+    const b = applyFeeding({ places: r.places, plan, start: 750, end: 768, day: false }); assert.equal(b.kind, 'now'); const pb = makePlan(r.places, b.state);
+    assert.equal(pb.input.last, 750); assert.equal(pb.input.at, 800); assert.equal(pb.input.notes.length, 0); assert.equal(check(pb, r.places, b.state), null);
+    for (const f of pb.feeds.slice(0, 1)) assert.ok(f.at - 750 >= 135 && f.at - 750 <= 200, '방금 수유에서 센 간격');
+    const c = applyFeeding({ places: r.places, plan, start: 1300, end: 1312, day: false }); assert.equal(c.kind, 'practice'); assert.equal(makePlan(r.places, c.state).feeds[0].took, 12);
+    assert.equal(applyFeeding({ places: r.places, plan, start: 30, end: 31, day: false }).kind, 'practice');
+  }
+  assert.equal(applyFeeding({ places: [], plan: makePlan([], {}), start: 1300, end: 1310, day: false }).kind, 'none');
+  assert.deepEqual(cleanInput({ fed: '12:00,15:00', took: '18,-4' }, near).took, [18, 0]); assert.deepEqual(cleanInput({ took: '18' }, near).took, []); assert.deepEqual(cleanInput({ fed: '12:00', took: '9999' }, near).took, [0]);
 });

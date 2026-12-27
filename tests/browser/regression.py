@@ -1,7 +1,7 @@
 """화면 리그레션 테스트. 준비: pip install playwright / npm run build / npm run serve
 실행: python3 tests/browser/regression.py [주소]   (axe-core 경로는 AXE 환경 변수, 없으면 접근성 검사 생략)
 테스트 케이스 설명은 docs/test-cases.md에 있습니다."""
-import asyncio, json, os, re, sys
+import asyncio, json, os, re, sys, urllib.parse
 from playwright.async_api import async_playwright
 B = (sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:4173').rstrip('/')
 AXE = os.environ.get('AXE')
@@ -194,7 +194,7 @@ async def main():
             if hours: await z.select_option('[name=hours]', str(hours))
             await z.evaluate('document.activeElement.blur()'); await z.wait_for_timeout(120)
         nojs = await b.new_context(java_script_enabled=False, viewport={'width': 375, 'height': 667}); nj = await nojs.new_page(); bad = []
-        norm = lambda t: re.sub(r'\s+', ' ', re.sub('다른 곳으로 바꾸기|먹인 시각이 달랐다면|15분 일찍|15분 늦게', '', t)).strip()
+        norm = lambda t: re.sub(r'\s+', ' ', re.sub('다른 곳으로 바꾸기|먹인 시각이 달랐다면|15분 일찍|15분 늦게|폰을 엎으면 수유 시작|들면 끝나고, 남은 코스를 다시 짜요', '', t)).strip()
         for r in REGIONS:
             await nj.goto(f'{B}/baby/{r}/'); t0 = norm(await nj.inner_text('#plan-result'))
             await z.goto(f'{B}/baby/{r}/'); await z.wait_for_selector('#plan-actions:not([hidden])'); t1 = norm(await z.inner_text('#plan-result'))
@@ -258,8 +258,9 @@ async def main():
         r = await z.evaluate("()=>{const g=s=>document.querySelector(s).getBoundingClientRect();return [g('#plan-title').bottom,g('.day-band-road').bottom,innerHeight,document.querySelector('#saved-course').hidden]}")
         tc('B42', '첫 화면(아이폰 SE3 크기): 스크롤 없이 고르는 칸, 결과, 물결 길까지 보임', r[1] <= r[2] and r[3], r)
         ok_old = True
-        for old, want in [('/?q=attractions-families-ko&view=result', '/roll/?'), ('/?party=wheelchair', '/roll/?')]:
-            await z.goto(B + old); await z.wait_for_url('**/roll/**'); ok_old = ok_old and want in z.url and await z.locator('.stop-item').count() > 0
+        for old, has in [(f'/?q={slugs[3]}&view=result', slugs[3]), ('/?party=wheelchair', '휠체어')]:
+            await z.goto(B + old); await z.wait_for_url('**/roll/**'); await z.wait_for_selector('.stop-item'); await z.wait_for_timeout(400)
+            ok_old = ok_old and (has in z.url or 'party=wheelchair' in z.url) and await z.locator('.stop-item').count() > 0
         await z.goto(B + '/'); nd = await z.evaluate("[...document.querySelectorAll('.plan-stop')].filter(e=>/\\d+년 \\d+월 \\d+일 측정/.test(e.innerText)&&e.querySelector('a[href^=\"https://www.genrank.com\"]')).length===document.querySelectorAll('.plan-stop').length")
         tc('B50', '첫 화면 장소 카드마다 GenRank.com 링크와 측정 날짜가 있음', nd)
         tc('B43', '예전에 공유한 링크는 옮긴 화면으로 이어짐', ok_old, z.url)
@@ -294,6 +295,46 @@ async def main():
                 if o != [0, 0, 0]: bad.append((rg, qs, o))
         await q0.close()
         tc('B49', '가장 좁은 화면(320px)에서도 깃발과 이름이 잘리거나 겹치지 않음: 8개 지역 × 조건 4가지', not bad, bad[:5])
+
+        # ---- 폰을 엎으면 수유 시작
+        TILT = "([b,g])=>window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta:b,gamma:g}))"
+        async def feedpage(when, url, extra=None):
+            c = await b.new_context(viewport={'width': 375, 'height': 667}, has_touch=True, is_mobile=True, reduced_motion='reduce')
+            await c.grant_permissions(['accelerometer', 'gyroscope', 'magnetometer'])  # 폰에서 '허용'을 누른 상태
+            if extra: await c.add_init_script(extra)
+            f = watch(await c.new_page()); await f.clock.install(time=when); await f.goto(B + url); await f.wait_for_selector('#feed-open:not([hidden])'); return f
+        async def tilt(f, bt, ms, g=0):
+            for _ in range(ms // 100): await f.evaluate(TILT, [bt, g]); await f.clock.run_for(100)
+        dstate = lambda f: f.get_attribute('#feed-mode', 'data-state')
+        f = await feedpage('2026-12-28T11:52:00+09:00', '/baby/seoul/?date=2026-12-28'); await f.click('#feed-open'); await tilt(f, 15, 500); s0 = await dstate(f)
+        await tilt(f, 178, 1500); s1 = await dstate(f); await f.clock.run_for(38 * 60 * 1000); await tilt(f, -177, 500); s2 = await dstate(f); await tilt(f, 30, 1000); s3 = await dstate(f)
+        ttl = await f.inner_text('#feed-title'); body = await f.inner_text('#feed-text'); await f.click('#feed-main'); card = await f.locator('.plan-feed-time').first.inner_text(); cnt = await f.locator('.plan-feed--no').count(); u = f.url
+        await f.reload(); await f.wait_for_selector('#feed-open:not([hidden])'); card2 = await f.locator('.plan-feed-time').first.inner_text()
+        tc('B51', '나들이 날: 엎으면 시작, 들면 끝, 걸린 시간만큼 남은 코스가 바뀌고 주소에도 남음', [s0, s1, s2, s3] == ['ready', 'feeding', 'feeding', 'done'] and ttl.startswith('38분') and '남은 코스를 다시' in body and card.startswith('11:52 먹였어요 · 38분') and card == card2 and 'took=38' in u and cnt == 0, (s0, s1, s2, s3, ttl, body, card, u))
+        f = await feedpage('2026-12-28T13:00:00+09:00', '/'); u0 = f.url; c0 = await f.locator('.plan-stop h3').all_inner_texts(); await f.click('#feed-open'); await tilt(f, 178, 1500); await f.clock.run_for(12 * 60 * 1000); await tilt(f, 5, 1000); body = await f.inner_text('#feed-text'); at = await f.input_value('[name=at]'); last = await f.input_value('[name=last]'); d = await f.input_value('#plan-date')
+        await f.click('#feed-sub'); undone = c0 == await f.locator('.plan-stop h3').all_inner_texts() and await f.input_value('[name=at]') == '10:00' and f.url == u0
+        tc('B52', '낮에 처음 온 사람: 방금 먹인 시각부터 세어 지금 나가는 코스를 짜고, 되돌리기가 됨', '지금 나가면' in body and last == '13:00' and at == '13:45' and d == '2026-12-28' and undone, (body, at, last, d, undone))
+        f = await feedpage('2026-12-28T22:00:00+09:00', '/'); await f.click('#feed-open'); await f.click('#feed-main'); await f.clock.run_for(5000); await f.click('#feed-main'); body = await f.inner_text('#feed-text'); t = await f.inner_text('#feed-title')
+        tc('B53', '밤에 단추로 해 보기: 연습이라고 밝히고 오류가 없음', '나들이할 시간이 아니라서' in body and '1분 안 되게' in t, (t, body))
+        f = await feedpage('2026-12-28T11:52:00+09:00', '/baby/seoul/?date=2026-12-28'); await f.click('#feed-open'); await tilt(f, 178, 1500); await f.clock.run_for(10 * 60 * 1000); await f.reload(); await f.wait_for_selector('#feed-open.is-feeding'); lb = await f.inner_text('#feed-open'); await f.clock.run_for(5 * 60 * 1000); await f.click('#feed-open'); tm = await f.inner_text('#feed-time'); await f.click('#feed-main'); t = await f.inner_text('#feed-title')
+        await f.click('#feed-main'); gone = await f.evaluate("localStorage.getItem('wegocan.feeding')")
+        tc('B54', '수유 중에 화면이 꺼지거나 새로고침해도 시간이 이어짐', '수유 중' in lb and tm.startswith('15:') and t.startswith('15분') and gone is None, (lb, tm, t, gone))
+        f = await feedpage('2026-12-28T11:52:00+09:00', '/baby/seoul/', "window.DeviceOrientationEvent=class extends Event{static requestPermission(){return Promise.resolve('denied')}}"); await f.click('#feed-open'); await f.wait_for_timeout(100); deny = await f.inner_text('#feed-sensor'); await f.keyboard.press('Escape'); await f.wait_for_timeout(50); foc = await f.evaluate('document.activeElement.id'); opened = await f.evaluate("document.querySelector('#feed-mode').open")
+        f2 = await feedpage('2026-12-28T11:52:00+09:00', '/baby/seoul/', "delete window.DeviceOrientationEvent"); await f2.click('#feed-open'); await f2.wait_for_timeout(100); nos = await f2.inner_text('#feed-sensor')
+        tc('B55', '센서를 허락하지 않거나 없어도 단추로 쓸 수 있다고 알리고, Esc로 닫으면 제자리로', '허락하지 않아' in deny and '기기에서는' in nos and foc == 'feed-open' and not opened, (deny, nos, foc))
+        f = await feedpage('2026-12-28T11:52:00+09:00', '/'); await f.click('#feed-open'); r1 = await f.evaluate("()=>{const d=document.querySelector('#feed-mode');return [d.scrollHeight<=innerHeight,d.getBoundingClientRect().width===innerWidth,[...d.querySelectorAll('button')].every(b=>b.getBoundingClientRect().bottom<=innerHeight)]}")
+        if AXE:
+            await f.add_script_tag(path=AXE); v = await f.evaluate("axe.run(document.querySelector('#feed-mode'),{runOnly:['wcag2a','wcag2aa','wcag21aa']}).then(r=>r.violations.map(v=>v.id))")
+        else: v = []
+        tc('B56', '수유 모드가 작은 화면에 다 들어오고 접근성 문제가 없음', r1 == [True, True, True] and not v, (r1, v))
+        # ---- 느림·실패·끊김
+        c9 = await b.new_context(viewport={'width': 375, 'height': 667}); e = await c9.new_page(); await e.route('**/plan.js', lambda r: r.abort()); await e.goto(B + '/'); await e.wait_for_timeout(300); m1 = await e.inner_text('#load-notice'); still_ = await e.locator('.plan-stop').count()
+        e2 = await c9.new_page(); await e2.clock.install(); await e2.route('**/baby.js', lambda r: None); await e2.goto(B + '/', wait_until='commit'); await e2.wait_for_selector('#load-notice', state='attached'); await e2.clock.run_for(4500); m2 = await e2.inner_text('#load-notice')
+        e3 = await c9.new_page(); await e3.goto(B + '/'); await e3.wait_for_timeout(300); m3 = await e3.is_visible('#load-notice'); await c9.set_offline(True); await e3.wait_for_timeout(100); m4 = await e3.inner_text('#load-notice'); await e3.click('#plan-ics'); await e3.wait_for_timeout(200); m5 = await e3.inner_text('#plan-feedback'); await c9.set_offline(False); await e3.wait_for_timeout(100); m6 = await e3.is_visible('#load-notice')
+        tc('B57', '첫 화면: 파일을 못 받거나, 늦거나, 인터넷이 끊기면 알리고 예시 코스는 남음', '불러오지 못했어요' in m1 and '다시 불러오기' in m1 and still_ > 0 and '느려요' in m2 and not m3 and '끊겼어요' in m4 and '끊겨' in m5 and not m6, (m1, m2, m3, m4, m5, m6))
+        e4 = await c9.new_page(); await e4.route('**/api/alarm*', lambda r: r.fulfill(status=500, body='x')); await e4.goto(B + '/baby/busan/'); await e4.wait_for_timeout(200); await e4.click('#plan-ics'); await e4.wait_for_timeout(200); m7 = await e4.inner_text('#plan-feedback'); ks = await e4.evaluate('BABY.places.map(p=>p.k).slice(0,20).join(",")')
+        await e4.goto(B + '/baby/jeju/'); n_ = await e4.evaluate("BABY.places.map(p=>p.k).join(',')"); await e4.goto(B + '/baby/jeju/?no=' + urllib.parse.quote(n_)); await e4.wait_for_timeout(150); m8 = await e4.inner_text('#plan-result')
+        tc('B58', '달력 서버가 실패하면 알림, 결과가 비면 이유와 되돌리는 방법을 알림', '만들지 못했어요' in m7 and '되돌리거나' in m8 and await e4.is_visible('#plan-reset'), (m7, m8[:120]))
 
         # ---- 키보드·동작 줄이기·접근성
         k = watch(await ctx.new_page()); await k.goto(B + '/roll/'); await k.focus('.ai-tab[aria-selected=true]'); a1 = await T(k); await k.keyboard.press('ArrowRight'); a2 = await T(k)
