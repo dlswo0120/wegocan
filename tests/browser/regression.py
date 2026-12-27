@@ -260,6 +260,8 @@ async def main():
         ok_old = True
         for old, want in [('/?q=attractions-families-ko&view=result', '/roll/?'), ('/?party=wheelchair', '/roll/?')]:
             await z.goto(B + old); await z.wait_for_url('**/roll/**'); ok_old = ok_old and want in z.url and await z.locator('.stop-item').count() > 0
+        await z.goto(B + '/'); nd = await z.evaluate("[...document.querySelectorAll('.plan-stop')].filter(e=>/\\d+년 \\d+월 \\d+일 측정/.test(e.innerText)&&e.querySelector('a[href^=\"https://www.genrank.com\"]')).length===document.querySelectorAll('.plan-stop').length")
+        tc('B50', '첫 화면 장소 카드마다 GenRank.com 링크와 측정 날짜가 있음', nd)
         tc('B43', '예전에 공유한 링크는 옮긴 화면으로 이어짐', ok_old, z.url)
         bad = []
         for rg in REGIONS:

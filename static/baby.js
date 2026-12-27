@@ -95,7 +95,7 @@ function draw({ push = false, focus = false, ride = true } = {}) {
   form.hours.value = String(input.hours);
   form.must.value = input.must;
   if (input.must) $('.plan-more').open = true; // 고른 곳이 무엇인지 보이게
-  $('#plan-result').innerHTML = planHtml(plan, { region: D.name, models: D.models });
+  $('#plan-result').innerHTML = planHtml(plan, { region: D.name, models: D.models, week: D.week });
   document.querySelectorAll('[data-swap],.plan-fed').forEach((b) => { b.hidden = false; });
   dayTools();
   $('#plan-actions').hidden = !plan.stops.length && !input.no.length;

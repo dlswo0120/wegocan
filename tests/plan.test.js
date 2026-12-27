@@ -38,11 +38,11 @@ test('F05 갈 곳이 없거나 수유실이 없으면 됐다고 하지 않는다
   assert.equal(bad.feeds.length, 0); assert.match(headline(bad), /수유\(12:00\) 전에 끝나는/);
   const forced = makePlan([P('긴', 127, 37.5, { long: true, room: false, note: '' })], {});
   assert.equal(forced.miss, 1); assert.match(headline(forced), /수유실 기록이 없어요/);
-  assert.match(planHtml(forced, { region: 'x', models: {} }), /수유실 기록이 없어요/);
+  assert.match(planHtml(forced, { region: 'x', models: {}, week: '2026년 12월 20일 측정' }), /수유실 기록이 없어요/);
 });
 test('F06 이름에 든 특수문자가 화면과 달력에서 새지 않는다', () => {
   const plan = makePlan([P('<img src=x onerror=1>', 127, 37.5, { note: '"&<b>' })], {});
-  assert.doesNotMatch(planHtml(plan, { region: '<i>', models: {} }), /<img|<i>|&<b>/);
+  assert.doesNotMatch(planHtml(plan, { region: '<i>', models: {}, week: '2026년 12월 20일 측정' }), /<img|<i>|&<b>/);
   const ics = icsPlan(makePlan([P('a;b,c', 127, 37.5)], {}), '서울', '2026-12-27'); assert.match(ics, /a\\;b\\,c/);
 });
 test('F07 권역 이름이 주소와 맞는다', () => {

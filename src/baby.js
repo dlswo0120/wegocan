@@ -112,7 +112,7 @@ function page(r, regions, site, ctx, { home }) {
 
       <p id="plan-live" class="sr-only" aria-live="polite" aria-atomic="true"></p>
       <section id="plan-result" class="plan-result" aria-labelledby="plan-title">
-        ${planHtml(plan, { region: r.name, models })}
+        ${planHtml(plan, { region: r.name, models, week: weekLabel(site.week) })}
       </section>
       ${mustPick(r)}
 
@@ -135,7 +135,7 @@ function page(r, regions, site, ctx, { home }) {
 
       <section class="prose-section" aria-labelledby="rooms-title">
         <h2 id="rooms-title" class="section-heading">${esc(r.name)} 수유실이 있는 AI 추천 장소 ${r.rooms.length}곳</h2>
-        <p class="page-lead">한국관광공사 무장애 여행 정보에 적힌 위치를 그대로 옮겼어요.${women ? ` ${women}곳은 여자화장실이나 여성휴게실 안쪽으로 적혀 있어요.` : ''}</p>
+        <p class="page-lead">AI 추천은 GenRank.com(${esc(weekLabel(site.week))}), 위치는 한국관광공사 무장애 여행 정보에 적힌 그대로예요.${women ? ` ${women}곳은 여자화장실이나 여성휴게실 안쪽으로 적혀 있어요.` : ''}</p>
         ${home ? `<ul class="room-list">
           ${r.rooms.slice(0, 8).map(roomItem).join('\n          ')}
         </ul>
