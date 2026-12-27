@@ -2,7 +2,7 @@
 
 **다음 수유 때, 우리는 어디에 있을까요?** 마지막 수유 시각을 넣으면, 수유할 때마다 수유실이 있는 곳에 있도록 아기 나들이 하루 코스를 짜 주는 웹 서비스입니다.
 
-**사이트: https://wegocan.vercel.app** · 시연 영상: https://youtube.com/shorts/EAS79me78Jo
+**사이트: https://wegocan.vercel.app** · 시연 영상: https://youtube.com/shorts/vj29T67X05I
 
 | 첫 화면 | 수유 카드 | 아기가 일찍 먹었을 때 | AI가 부른 순서 |
 |---|---|---|---|
