@@ -83,6 +83,8 @@ function stop(s, i, ctx, n0) {
                 <a href="${esc(mapUrl(p.n))}" target="_blank" rel="noopener noreferrer" aria-label="${esc(p.n)} 네이버 지도에서 보기(새 창)">네이버 지도</a>
                 <span aria-hidden="true">·</span>
                 <a href="${esc(p.g)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(p.n)} GenRank.com 원문(새 창)">GenRank.com 원문</a>
+                <span aria-hidden="true">·</span>
+                <span>${esc(ctx.week)}</span>
               </div>
               <button type="button" class="stop-ask-copy plan-swap" data-swap="${esc(p.k)}" aria-label="${esc(p.n)} 대신 다른 곳 넣기" hidden>다른 곳으로 바꾸기</button>
             </div>
