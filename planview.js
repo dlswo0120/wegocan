@@ -1,4 +1,5 @@
 // 수유 시간 코스의 결과 화면. 빌드(첫 HTML)와 브라우저(다시 짜기)가 같은 함수를 씁니다.
+import { NOTICES } from '/notices.js';
 import { hm, gapText, mapUrl } from '/plan.js';
 
 const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -9,7 +10,7 @@ const WOMEN = '여자화장실이나 여성휴게실 안쪽이라는 기록이�
 export function headline(plan) {
   const n = plan.feeds.length;
   const ok = plan.feeds.filter((f) => f.ok).length;
-  if (!plan.stops.length) return '이 조건으로는 코스를 만들지 못했어요';
+  if (!plan.stops.length) return NOTICES.empty;
   if (!n) return `다음 수유(${hm(plan.nextFeed)}) 전에 끝나는 코스예요`;
   if (ok === n) return n === 1 ? '수유할 때 수유실이 있는 곳에 있어요' : `수유 ${n}번 모두 수유실이 있는 곳이에요`;
   if (!ok) return '수유할 때 있을 곳에 수유실 기록이 없어요';
@@ -99,7 +100,8 @@ export function planHtml(plan, ctx) {
   const notes = input.notes.map((t) => `<p class="plan-note">${esc(t)}</p>`).join('');
   if (!plan.stops.length) {
     return `<h2 id="plan-title" class="section-heading" tabindex="-1">${headline(plan)}</h2>${notes}
-        <p class="page-lead">뺀 장소가 많거나 시간이 짧아요. 처음 코스로 되돌리거나 시간을 늘려 보세요.</p>`;
+        <p class="page-lead">${NOTICES.emptyHelp}</p>
+        <p><a class="inline-btn" href="?">처음 코스 보기</a></p>`;
   }
   const first = plan.feeds[0];
   const wait = !input.fed.length && input.last + input.gap < input.at - 20
