@@ -159,21 +159,41 @@ function finish(best, input, end) {
 }
 
 // i번째 수유를 실제로는 actual에 했을 때: 거기까지는 그대로 두고 남은 하루를 다시 짭니다.
+// 누른 시각을 코스에 맞춰 바꾸지 않습니다. 코스보다 일찍 도착해 먹였으면 도착을 당기고(30분까지),
+// 그보다 이르면 아직 앞 장소에 있던 것으로 봅니다.
+const PULL = 30;
 export function refeed(places, plan, i, actual, took = 0) {
-  let seen = 0;
-  const si = plan.stops.findIndex((s) => { seen += s.feeds.length; return seen > i; });
-  if (si < 0) return plan;
+  const at0 = plan.feeds[i];
+  if (!at0) return plan;
   const { input } = plan;
-  const s = plan.stops[si];
-  const fi = i - (seen - s.feeds.length);
+  const count = (n) => plan.stops.slice(0, n + 1).reduce((x, s) => x + s.feeds.length, 0);
+  const holds = (j) => plan.stops.findIndex((_, n) => count(n) > j);
+  let si = holds(i);
+  const floor = i ? holds(i - 1) : 0; // 앞 수유를 한 곳보다 뒤로는 가지 않음
+  while (si > floor && actual < plan.stops[si].arrive - PULL) si--;
+  let s = plan.stops[si];
+  const kept = s.feeds.slice(0, Math.max(0, i - (count(si) - s.feeds.length)));
+  const head = plan.stops.slice(0, si);
   const before = i ? plan.feeds[i - 1].at + 30 : 0;
-  const at = Math.min(Math.max(actual, s.arrive, before), s.leave + 60);
+  let earliest = s.arrive;
+  const prev = head.at(-1);
+  const move = prev ? s.arrive - prev.leave : 0;
+  if (prev && !kept.length) {
+    const lastFeed = prev.feeds.at(-1);
+    const stay = Math.max(prev.arrive + 20, lastFeed ? lastFeed.at + Math.max(FEED_MIN, (lastFeed.took || 0) + 5) : 0);
+    earliest = Math.min(s.arrive, Math.max(s.arrive - PULL, stay + move));
+  }
+  const at = Math.min(Math.max(actual, earliest, before), s.leave + 60);
+  if (at < s.arrive) {
+    head[si - 1] = { ...prev, leave: at - move };
+    s = { ...s, arrive: at };
+  }
   // 조금 늦게 먹이면 그만큼 더 머뭅니다.
   const need = Math.max(FEED_MIN, Math.min(took, 120) + 5);
   const leave = Math.max(s.leave, at + need);
   const rest = feedsAt(s.p, at + need, leave, at + input.gap, input.gap, false);
-  const feeds = [...s.feeds.slice(0, fi), { at, due: s.feeds[fi].due, ok: s.p.room, fed: true, took }, ...rest.feeds];
-  const stops = [...plan.stops.slice(0, si), { ...s, leave, feeds }];
+  const feeds = [...kept, { at, due: at0.due, ok: s.p.room, fed: true, took }, ...rest.feeds];
+  const stops = [...head, { ...s, leave, feeds }];
   const from = { stops, t: leave, due: rest.due, miss: stops.reduce((n, x) => n + x.feeds.filter((f) => !f.ok).length, 0), score: 0 };
   return finish(search(places, input, plan.limit, from), { ...input, fed: [...input.fed.slice(0, i), at], took: Array.from({ length: i + 1 }, (_, k) => (k < i ? input.took[k] || 0 : took)) }, plan.limit);
 }

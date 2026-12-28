@@ -68,6 +68,7 @@ function stop(s, i, ctx, n0) {
   const ais = p.ai.map((id) => ctx.models[id] || id).join(' · ');
   const feeds = s.feeds.map((f, fi) => (f.ok
     ? `<div class="plan-feed"><p class="plan-feed-time">${hm(f.at)} ${f.fed ? `먹였어요${f.took ? ` · ${f.took}분` : ''}` : '수유'}</p><p class="plan-feed-room">${p.note ? `수유실: ${esc(p.note)}` : esc(roomText(p))}</p>${womenOnly(p.note) ? `<p class="plan-feed-warn">${WOMEN}</p>` : ''}${fedTools(n0 + fi)}</div>`
+    : f.fed ? `<div class="plan-feed plan-feed--no"><p class="plan-feed-time">${hm(f.at)} 먹였어요${f.took ? ` · ${f.took}분` : ''}</p><p class="plan-feed-room">이곳은 수유실 기록이 없어요. 남은 코스는 이 시각에 맞춰 짰어요.</p>${fedTools(n0 + fi)}</div>`
     : `<div class="plan-feed plan-feed--no"><p class="plan-feed-time">${hm(f.at)} 수유할 때</p><p class="plan-feed-room">${p.room ? '도착이 늦어 수유 시간을 넘겨요. 출발 전에 먼저 먹이거나 시간을 바꿔 보세요.' : '이곳은 수유실 기록이 없어요. 전화로 물어보거나 다른 곳으로 바꿔 보세요.'}</p>${fedTools(n0 + fi)}</div>`)).join('');
   const have = [['수유실', p.room], ['기저귀 교환대', p.diaper], ['유모차 대여', p.rent]];
   return `<li class="plan-stop">
