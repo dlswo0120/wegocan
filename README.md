@@ -24,6 +24,23 @@
 - 세는 방법과 가정은 [src/lib/order.js](src/lib/order.js)와 사이트의 [사실 페이지](https://wegocan.vercel.app/facts/#order)에 있습니다. 머무는 시간을 달리 잡으면 숫자도 달라집니다.
 - 아이·가족 나들이 질문에 AI가 한 답 348개 중 '수유실'을 말한 답은 9개입니다(10월 25일~12월 27일).
 
+## 빈 결과, 느린 응답, 오류
+
+**[안 될 때](https://wegocan.vercel.app/help/)** 페이지에서 "화면에서 보기"를 누르면 실제 화면에 안내를 띄워 볼 수 있습니다. 문구는 [src/lib/notices.mjs](src/lib/notices.mjs) 한 파일에 있습니다.
+
+| 언제 | 화면에 나오는 말 | 띄우는 코드 | 화면에서 보기 |
+|---|---|---|---|
+| 응답이 4초 넘게 느림 | 연결이 느려요. 아래 예시 코스를 먼저 보세요. | [src/load-guard.js](src/load-guard.js) `slow` | [보기](https://wegocan.vercel.app/?try=slow) |
+| 파일을 못 받음 | 시각을 바꾸는 기능을 불러오지 못했어요. + "다시 불러오기" | [src/load-guard.js](src/load-guard.js) `loadFail` | [보기](https://wegocan.vercel.app/?try=fail) |
+| 인터넷이 끊김 | 인터넷이 끊겼어요. 지금 화면의 코스는 계속 쓸 수 있고… | [src/load-guard.js](src/load-guard.js) `offline` | [보기](https://wegocan.vercel.app/?try=offline) |
+| 맞는 코스가 없음 | 이 조건으로는 코스를 만들지 못했어요 + "처음 코스 보기" | [src/lib/planview.mjs](src/lib/planview.mjs) `planHtml` | [보기](https://wegocan.vercel.app/baby/seoul/?try=empty) |
+| 달력 서버가 실패하거나 12초 넘게 답이 없음 | 달력 파일을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요. | [static/baby.js](static/baby.js) `#plan-ics` | [보기](https://wegocan.vercel.app/baby/seoul/?try=calendar) |
+
+- 코스는 HTML에 들어 있어 어느 경우에도 예시 코스를 볼 수 있습니다. GenRank.com API는 빌드할 때만 부르므로, API가 멈춰도 사이트는 받아 둔 자료로 돌아갑니다.
+- **굴러가기:** 응답이 느리면 연결 안내, 실패하면 "다시 시도" 단추, 빈 답이면 안내 문구가 나옵니다.
+- **새 측정이 늦으면:** 측정일에서 사흘이 지나도 새 자료가 없으면 어느 주 자료인지 화면에 알립니다.
+- **받는 쪽:** `npm run pull`은 받은 주를 파일로 저장해 건너뛰고, 없는 질문(404)은 표시한 뒤 이어서 받습니다.
+
 ## 코스를 짜는 방법
 
 - 후보: 이번 주 AI 답에 나온 곳 가운데 유모차로 들어갈 수 있다는 기록이 있는 곳
@@ -81,15 +98,6 @@ GenRank.com은 매주 일요일에 측정합니다. 일요일에는 하루 100�
 | `/baby/{지역}/` | 지역별 수유 시간 코스와 수유실 위치 (8곳) | [/baby/busan/](https://wegocan.vercel.app/baby/busan/) |
 | `/q/{질문}/` | 질문별 AI 6곳 비교 (49개) | [/q/attractions-families-ko/](https://wegocan.vercel.app/q/attractions-families-ko/) |
 | `/p/{장소}/` | 장소별 판정과 근거, 추천한 AI | 첫 화면의 장소 이름을 누르면 열립니다 |
-
-## 빈 결과, 느린 응답, 오류
-
-- **첫 화면과 지역별 코스**([src/baby.js](src/baby.js)의 `LOAD_GUARD`, [static/baby.js](static/baby.js)): 자료가 HTML에 들어 있어 코스는 기다리지 않고 보입니다. 화면 동작 파일이 4초 넘게 안 오면 "연결이 느려요", 못 받으면 "불러오지 못했어요"와 "다시 불러오기" 단추, 인터넷이 끊기면 "끊겼어요"를 띄웁니다.
-- **달력 파일:** 서버가 늦으면 만드는 중이라고, 실패하면 다시 눌러 달라고 알립니다.
-- **빈 결과:** 조건에 맞는 코스가 없으면 "이 조건으로는 코스를 만들지 못했어요"와 되돌리는 방법을, 수유실을 맞추지 못하면 못 맞췄다고 적습니다.
-- **굴러가기:** 응답이 느리면 연결 안내, 실패하면 "다시 시도" 단추, 빈 답이면 안내 문구가 나옵니다.
-- **새 측정이 늦으면:** 측정일에서 사흘이 지나도 새 자료가 없으면 어느 주 자료인지 화면에 알립니다.
-- **받는 쪽:** `npm run pull`은 받은 주를 파일로 저장해 건너뛰고, 없는 질문(404)은 표시한 뒤 이어서 받습니다.
 
 ## 쓰는 GenRank.com API 경로
 

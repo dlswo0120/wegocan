@@ -1945,3 +1945,12 @@ mark.hl {
 .load-notice[hidden] { display: none; }
 .load-notice p { flex: 1 1 200px; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .feed-mode[data-state='ready'] .flip-phone { animation: none; } }
+
+/* 안 될 때 */
+.help-list { list-style: none; margin: 0 0 24px; padding: 0; }
+.help-list li { padding: 20px 0; border-top: 1px solid var(--line, #d8cfbd); }
+.help-list p { margin: 0 0 8px; }
+.help-list .notice-banner { margin: 8px 0; }
+.help-when { margin: 0; font-size: 1.125rem; }
+#plan-feedback.is-bad { color: var(--blocked); }
+.load-notice p, .help-list .notice-banner { color: var(--ink); font-weight: 600; }

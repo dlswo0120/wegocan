@@ -30,7 +30,8 @@ for (const [path, content] of Object.entries(files)) {
 // 수유 시간 코스: 브라우저와 달력 함수가 빌드 때와 같은 계산 파일을 씁니다.
 const regions = babyRegions(site);
 cpSync('src/lib/plan.mjs', join(OUT, 'plan.js'));
-writeFileSync(join(OUT, 'planview.js'), readFileSync('src/lib/planview.mjs', 'utf8').replace("'./plan.mjs'", "'/plan.js'"));
+cpSync('src/lib/notices.mjs', join(OUT, 'notices.js'));
+writeFileSync(join(OUT, 'planview.js'), readFileSync('src/lib/planview.mjs', 'utf8').replace("'./plan.mjs'", "'/plan.js'").replace("'./notices.mjs'", "'/notices.js'"));
 writeFileSync(join(OUT, 'feeding.js'), readFileSync('src/lib/feeding.mjs', 'utf8').replace("'./plan.mjs'", "'/plan.js'"));
 mkdirSync(join(OUT, 'api'), { recursive: true });
 cpSync('src/api/alarm.mjs', join(OUT, 'api/alarm.mjs'));

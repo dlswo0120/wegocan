@@ -41,7 +41,7 @@ async def main():
         await pg.goto(B + '/roll/'); first = await pg.get_attribute('.stop-place-name a', 'href')
         slugs = await pg.evaluate("fetch('/q/').then(r=>r.text()).then(t=>[...new Set([...t.matchAll(/href=\"\\/q\\/([^\"/]+)\\//g)].map(m=>m[1]))])")
         bad = []
-        pages = ['/', '/roll/', '/roll/?view=result', '/q/', f'/q/{slugs[0]}/', first, '/facts/', '/about/', '/404.html', '/baby/'] + [f'/baby/{r}/' for r in REGIONS]
+        pages = ['/', '/roll/', '/roll/?view=result', '/q/', f'/q/{slugs[0]}/', first, '/facts/', '/about/', '/help/', '/404.html', '/baby/'] + [f'/baby/{r}/' for r in REGIONS]
         for w, h in VIEWS:
             v = watch(await b.new_page(viewport={'width': w, 'height': h}))
             for path in pages:
@@ -335,6 +335,17 @@ async def main():
         e4 = await c9.new_page(); await e4.route('**/api/alarm*', lambda r: r.fulfill(status=500, body='x')); await e4.goto(B + '/baby/busan/'); await e4.wait_for_timeout(200); await e4.click('#plan-ics'); await e4.wait_for_timeout(200); m7 = await e4.inner_text('#plan-feedback'); ks = await e4.evaluate('BABY.places.map(p=>p.k).slice(0,20).join(",")')
         await e4.goto(B + '/baby/jeju/'); n_ = await e4.evaluate("BABY.places.map(p=>p.k).join(',')"); await e4.goto(B + '/baby/jeju/?no=' + urllib.parse.quote(n_)); await e4.wait_for_timeout(150); m8 = await e4.inner_text('#plan-result')
         tc('B58', '달력 서버가 실패하면 알림, 결과가 비면 이유와 되돌리는 방법을 알림', '만들지 못했어요' in m7 and '되돌리거나' in m8 and await e4.is_visible('#plan-reset'), (m7, m8[:120]))
+        # ---- 안 될 때 페이지: 적힌 문구가 실제 화면에 그대로 뜨는지
+        h = await c9.new_page(); await h.goto(B + '/help/'); rows = await h.evaluate("[...document.querySelectorAll('.help-list li')].map(l=>[l.querySelector('.notice-banner').textContent,l.querySelector('a').getAttribute('href')])"); bad = []
+        for says, href in rows:
+            await h.goto(B + href); await h.wait_for_timeout(400)
+            if 'calendar' in href: await h.click('#plan-ics'); await h.wait_for_timeout(500); got = await h.inner_text('#plan-feedback')
+            elif 'empty' in href: got = (await h.inner_text('#plan-title')) + '. ' + (await h.inner_text('#plan-result .page-lead'))
+            else: got = await h.inner_text('#load-notice') if await h.is_visible('#load-notice') else ''
+            if says not in got: bad.append((href, got[:80]))
+        await h.goto(B + '/baby/seoul/?try=empty'); await h.click('text=처음 코스 보기'); await h.wait_for_timeout(300); back = await h.locator('.plan-stop').count()
+        await h.goto(B + '/?try=fail'); await h.click('#load-retry'); await h.wait_for_timeout(400); gone = not await h.is_visible('#load-notice')
+        tc('B59', '"안 될 때"에 적은 안내 5가지가 실제 화면에 그대로 뜨고, 되돌리는 단추가 듣는다', len(rows) == 5 and not bad and back > 0 and gone, (len(rows), bad, back, gone))
 
         # ---- 키보드·동작 줄이기·접근성
         k = watch(await ctx.new_page()); await k.goto(B + '/roll/'); await k.focus('.ai-tab[aria-selected=true]'); a1 = await T(k); await k.keyboard.press('ArrowRight'); a2 = await T(k)
@@ -345,7 +356,7 @@ async def main():
         tc('B26', '누르는 곳 최소 24px', not small, small[:5])
         if AXE:
             out = {}
-            for path in ['/', '/roll/', '/roll/?view=result', '/q/', f'/q/{slugs[0]}/', first, '/facts/', '/about/', '/baby/', '/baby/seoul/', '/baby/jeju/?at=16:00&last=09:30&gap=120&hours=4']:
+            for path in ['/', '/roll/', '/roll/?view=result', '/q/', f'/q/{slugs[0]}/', first, '/facts/', '/about/', '/help/', '/baby/', '/baby/seoul/', '/baby/jeju/?at=16:00&last=09:30&gap=120&hours=4']:
                 await k.goto(B + path); await k.wait_for_timeout(300); await k.add_script_tag(path=AXE)
                 for v in await k.evaluate("axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21aa']}).then(r=>r.violations.map(v=>[v.id,v.impact,v.nodes.length,v.nodes[0].html.slice(0,140),(v.nodes[0].any[0]||{}).message]))"): out.setdefault(v[0], []).append((path, *v[1:]))
             tc('B27', '접근성 자동 검사(WCAG 2.1 AA) 위반 없음', not out, json.dumps(out, ensure_ascii=False)[:1500])

@@ -8,7 +8,7 @@
 | 자료 정확성 D01~D11 | `npm test` (tests/data.test.js) | 11 |
 | 만들어진 사이트 전수 검사 P01~P14 | `npm run build && npm test` (tests/dist.test.js) | 14 |
 | 수유 시간 코스 F01~F20 (모든 지역 × 시각 × 간격 1,440가지, 장소를 하나씩 고른 621가지 포함) | `npm test` (tests/plan.test.js) | 20 |
-| 화면 동작 B01~B58 | `npm run serve` 뒤 `python3 tests/browser/regression.py` | 58 |
+| 화면 동작 B01~B59 | `npm run serve` 뒤 `python3 tests/browser/regression.py` | 59 |
 
 화면 검사는 Chromium으로 돌립니다. 아이폰 사파리 엔진으로는 돌리지 못했습니다. 아이폰에서 본 것은 [device.md](device.md)에 따로 적습니다.
 

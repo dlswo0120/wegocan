@@ -1,5 +1,7 @@
 // 수유 시간 코스 페이지: 첫 화면(/), 지역 고르기(/baby/), 지역별 코스(/baby/{지역}/).
 // 계산은 lib/plan.mjs, 결과 화면은 lib/planview.mjs. 첫 화면과 지역 페이지는 같은 틀을 씁니다.
+import { loadGuard } from './load-guard.js';
+import { NOTICES, SLOW_MS } from './lib/notices.mjs';
 import { esc, weekLabel } from './lib/html.js';
 import { makePlan, DEFAULTS, GAPS, HOURS, gapText, hm } from './lib/plan.mjs';
 import { planHtml, roomText, womenOnly, PHONE } from './lib/planview.mjs';
@@ -178,19 +180,8 @@ function page(r, regions, site, ctx, { home }) {
 }
 const roomItem = (p) => `<li><a href="/p/${esc(p.k)}/">${esc(p.n)}</a><span>${esc(roomText(p))}</span></li>`;
 
-// 화면 동작 파일을 못 받거나 늦으면 알립니다. 코스는 HTML에 들어 있어 그대로 볼 수 있습니다.
-// 이 부분은 파일을 못 받은 때에 쓰므로 HTML 안에 넣습니다.
-const LOAD_GUARD = `(function(){var n=document.getElementById('load-notice'),t=document.getElementById('load-text');
-function show(m){t.textContent=m;n.hidden=false}
-window.loadFail=function(){clearTimeout(slow);show('시각을 바꾸는 기능을 불러오지 못했어요. 아래 예시 코스는 그대로 볼 수 있어요.')};
-window.loadDone=function(){clearTimeout(slow);n.hidden=true};
-var slow=setTimeout(function(){show('연결이 느려요. 아래 예시 코스를 먼저 보세요. 다 받으면 시각을 바꿀 수 있어요.')},4000);
-document.getElementById('load-retry').onclick=function(){location.reload()};
-window.addEventListener('offline',function(){show('인터넷이 끊겼어요. 지금 화면의 코스는 계속 쓸 수 있고, 달력에 넣기만 잠시 안 돼요.')});
-window.addEventListener('online',function(){n.hidden=true})})()`;
-
 const scripts = (r, site) => `    <script>window.BABY=${json({ id: r.id, name: r.name, week: weekLabel(site.week), nextWeek: site.nextWeek, models: Object.fromEntries(site.models.map((m) => [m.id, m.name])), places: r.places })}</script>
-    <script>${LOAD_GUARD}</script>
+    <script>(${loadGuard})(${json({ slow: NOTICES.slow, fail: NOTICES.fail, offline: NOTICES.offline })}, ${SLOW_MS})</script>
     <script type="module" src="/baby.js" onerror="loadFail()"></script>`;
 
 export function renderHome(regions, site, ctx, shell) {

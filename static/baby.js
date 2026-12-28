@@ -2,8 +2,11 @@
 import { makePlan, refeed, toQuery, briefing, hm } from '/plan.js';
 import { planHtml, headline, bandPos } from '/planview.js';
 import { initFeedMode } from '/feed-mode.js';
+import { NOTICES, CALENDAR_SLOW_MS, CALENDAR_LIMIT_MS, staleText } from '/notices.js';
 
 const D = window.BABY;
+const TRY = new URLSearchParams(location.search).get('try'); // /help/의 "화면에서 보기"
+if (TRY === 'empty') D.places = [];
 const $ = (s) => document.querySelector(s);
 const form = $('#plan-form');
 const live = $('#plan-live');
@@ -24,8 +27,9 @@ const validDate = (d) => /^\d{4}-\d\d-\d\d$/.test(d || '') && !Number.isNaN(Date
 const md = (d) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`;
 const waitText = (m) => (m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}`);
 
-function say(text) {
+function say(text, bad = false) {
   feedback.textContent = '';
+  feedback.classList.toggle('is-bad', bad);
   setTimeout(() => { feedback.textContent = text; }, 30);
 }
 
@@ -130,7 +134,7 @@ function goResult() {
 
 function calendarLink() {
   const date = validDate(dateBox.value) ? dateBox.value : today(1);
-  $('#plan-ics').href = `/api/alarm?${toQuery(plan.input, { region: D.id, date })}`;
+  $('#plan-ics').href = `/api/alarm?${toQuery(plan.input, { region: TRY === 'calendar' ? 'none' : D.id, date })}`;
 }
 
 const formState = () => ({ at: form.at.value, last: form.last.value, gap: form.gap.value, hours: form.hours.value, must: form.must.value, no: state.no, date: state.date });
@@ -198,10 +202,10 @@ $('#plan-ics').addEventListener('click', async (e) => {
   e.preventDefault();
   save();
   const { href } = e.currentTarget;
-  const slow = setTimeout(() => say('달력 파일을 만들고 있어요. 연결이 느리면 조금 걸려요.'), 1200);
+  const slow = setTimeout(() => say(NOTICES.calendarSlow), CALENDAR_SLOW_MS);
   try {
     const stop = new AbortController();
-    const limit = setTimeout(() => stop.abort(), 12000);
+    const limit = setTimeout(() => stop.abort(), CALENDAR_LIMIT_MS);
     const res = await fetch(href, { signal: stop.signal });
     clearTimeout(limit);
     const body = res.ok ? await res.text() : '';
@@ -211,7 +215,7 @@ $('#plan-ics').addEventListener('click', async (e) => {
     location.href = href;
   } catch {
     clearTimeout(slow);
-    say(navigator.onLine === false ? '인터넷이 끊겨 달력 파일을 못 만들었어요. 연결되면 다시 눌러 주세요.' : '달력 파일을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요. 코스는 그대로 있어요.');
+    say(navigator.onLine === false ? NOTICES.calendarOffline : NOTICES.calendarFail, true);
   }
 });
 
@@ -242,7 +246,7 @@ $('#plan-share').addEventListener('click', async () => {
 // 다음 측정일에서 사흘이 지나도 새 자료가 없으면 지난 자료라고 알립니다. AI 코스 굴러가기와 같은 기준입니다.
 if (D.nextWeek && Date.now() > Date.parse(`${D.nextWeek}T00:00:00+09:00`) + 3 * 864e5) {
   const [, m, d] = D.nextWeek.split('-').map(Number);
-  $('#baby-stale').textContent = `${m}월 ${d}일 측정을 아직 받지 못했어요. 지금 코스는 ${D.week} 자료로 짠 거예요.`;
+  $('#baby-stale').textContent = staleText(m, d, D.week);
   $('#baby-stale').hidden = false;
 }
 
@@ -262,7 +266,8 @@ feedMode = initFeedMode({
     return plan.feeds.find((f) => !f.fed) || { at: plan.nextFeed, name: '코스가 끝난 뒤', ok: true, after: true };
   },
 });
+if (TRY === 'calendar') { say('[시험 보기] "수유 알림 달력에 넣기"를 누르면 실패 안내가 나와요.'); $('#plan-actions').scrollIntoView({ block: 'center' }); }
 window.loadDone?.();
-if (location.search && !home) $('#plan-title').scrollIntoView({ block: 'start' });
+if (location.search && !home && TRY !== 'calendar') $('#plan-title').scrollIntoView({ block: 'start' });
 // 열어 둔 채로 시간이 지나면 남은 시간과 "지금 먹였어요"를 맞춥니다.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { dayTools(); savedCard(); } });

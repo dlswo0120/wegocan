@@ -2,6 +2,7 @@
 // 사람이 정한 형광펜·물결 도로를 더한 것입니다(2026-12-25 전인재 결정).
 // 이 파일이 지키는 것: 첫 HTML에 내용, 페이지마다 title·description·og:image,
 // 데이터 옆 측정 주와 GenRank.com 원문 링크, 출처 표기.
+import { HELP } from './lib/notices.mjs';
 import { readFileSync } from 'node:fs';
 import { esc, VERDICT_TEXT, PARTY_TEXT, weekLabel } from './lib/html.js';
 import { babyRegions } from './lib/baby.js';
@@ -117,6 +118,7 @@ function footer(site) {
           <a href="/q/">질문별 비교</a>
           <a href="/facts/">사실과 센 방법</a>
           <a href="/about/">판정 규칙과 소개</a>
+          <a href="/help/">안 될 때</a>
         </div>
       </div>
     </footer>`;
@@ -582,6 +584,19 @@ function renderFacts(site, ctx) {
 
 // ---------- 소개 ----------
 
+// 빈 결과, 느린 응답, 오류를 어떻게 알리는지. 문구는 src/lib/notices.mjs를 그대로 씁니다.
+function renderHelp(site, ctx) {
+  return shell({
+    meta: { title: '안 될 때 | 우리 같이 갈 수 있나요?', description: '연결이 느리거나 끊겼을 때, 맞는 코스가 없을 때, 달력을 못 만들었을 때 화면이 무엇을 알리고 무엇을 하면 되는지 적었습니다.', path: '/help/', ogImage: '/og/index.png' },
+    site, ctx, active: '',
+    main: `      <section class="hero-section"><h1 class="page-title">안 될 때</h1><p class="page-lead">연결이 나빠도 코스는 볼 수 있어요. 문제가 생기면 화면이 이렇게 알려 드려요.</p></section>
+      <ul class="help-list">
+        ${HELP.map((h) => `<li><h2 class="help-when">${esc(h.when)}</h2><p class="help-how">${esc(h.how)}</p><p class="notice-banner">${esc(h.says)}</p><p>${esc(h.next)}</p><p><a href="${esc(h.see)}">화면에서 보기</a></p></li>`).join('\n        ')}
+      </ul>
+      <p class="page-lead">폰을 엎어도 시작하지 않으면 "단추로 시작하기"를 누르세요. 휴대폰이 기울기 사용을 막았거나 센서가 없는 경우예요.</p>`,
+  });
+}
+
 function renderAbout(site, ctx) {
   const r = ctx.rules;
   const V = r.verdicts || {};
@@ -669,6 +684,7 @@ export function renderSite(site, ctx) {
   for (const p of Object.values(site.places)) files[`p/${p.key}/index.html`] = renderPlace(p, site, ctx, regions);
   files['facts/index.html'] = renderFacts(site, ctx);
   files['about/index.html'] = renderAbout(site, ctx);
+  files['help/index.html'] = renderHelp(site, ctx);
   files['404.html'] = shell({
     meta: { title: '찾는 페이지가 없어요 | 우리 같이 갈 수 있나요?', description: '주소가 바뀌었거나 이번 주 측정에서 빠진 장소일 수 있어요.', path: '/404.html', ogImage: '/og/index.png' },
     site, ctx, active: '',
