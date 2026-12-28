@@ -82,3 +82,13 @@ test('아기와 함께: 수유실·기저귀 교환대·유아 의자·유모차
   assert.deepEqual(ok, { strollerRent: true, lactation: true, diaper: true, babyChair: true, elevator: false });
   assert.deepEqual(babyChecks(null), []);
 });
+
+test('괄호 속 "불가"를 유모차 대여 불가로 읽지 않는다', () => {
+  const s = readSignals({ contentid: '1', stroller: '유모차 무료대여 가능함 (단, 공원 내 동물원 출입 불가) (4대)', lactationroom: '수유실 있음(전자레인지 없음)' });
+  assert.equal(s.strollerRent, true);
+  assert.equal(s.strollerNo, false);
+  assert.equal(s.lactation, true);
+  const no = readSignals({ contentid: '1', stroller: '대여 불가', lactationroom: '없음(1층)' });
+  assert.equal(no.strollerNo, true);
+  assert.equal(no.lactation, false);
+});

@@ -147,23 +147,26 @@ test('F14 공유 글: 코스의 시각·장소·수유가 모두 있고 출처�
   for (const r of regions) { const plan = makePlan(r.places, {}); const t = briefing(plan, r.name, weekLabel(site.week)); for (const s of plan.stops) assert.ok(t.includes(`${hm(s.arrive)}~${hm(s.leave)} ${s.p.n}`)); for (const f of plan.feeds) assert.ok(t.includes(`${hm(f.at)} 수유`)); assert.match(t, /출처: GenRank\.com/); assert.match(t, /어림/); assert.doesNotMatch(t, /(\S+) \1(?![가-힣0-9])/, '같은 말 두 번'); assert.match(t, /쉬는 날/); }
 });
 test('F16 실제로 먹인 시각을 넣으면: 지난 일정은 그대로, 남은 수유는 간격에 맞고, 끝나는 시간을 지킨다', { skip }, (t) => {
-  let n = 0; let miss = 0;
+  let n = 0; let miss = 0; let miss15 = 0;
   for (const r of regions) for (const raw of [{}, { gap: 120, hours: 8 }, { gap: 150, at: 660, last: 630 }]) {
     const base = makePlan(r.places, raw);
     for (let i = 0; i < base.feeds.length; i++) for (const d of [-45, -15, 15, 30, 60]) {
-      const p = refeed(r.places, base, i, base.feeds[i].at + d); n++; if (p.miss > base.miss) miss++;
+      const p = refeed(r.places, base, i, base.feeds[i].at + d); n++; if (p.miss > base.miss) { miss++; if (Math.abs(d) === 15) miss15++; }
       const si = base.stops.findIndex((s) => s.feeds.includes(base.stops.flatMap((x) => x.feeds)[i]));
-      assert.deepEqual(p.stops.slice(0, si + 1).map((s) => [s.p.k, s.arrive]), base.stops.slice(0, si + 1).map((s) => [s.p.k, s.arrive]), '지난 일정');
-      assert.ok(p.feeds[i].fed && p.feeds[i].at >= p.stops[si].arrive && p.feeds[i].at + 25 <= p.stops[si].leave);
+      const pi = p.stops.findIndex((x, k) => p.stops.slice(0, k + 1).reduce((q, y) => q + y.feeds.length, 0) > i);
+      assert.ok(pi <= si); assert.deepEqual(p.stops.slice(0, pi + 1).map((s) => s.p.k), base.stops.slice(0, pi + 1).map((s) => s.p.k), '지난 일정');
+      assert.deepEqual(p.stops.slice(0, pi).map((s) => s.arrive), base.stops.slice(0, pi).map((s) => s.arrive), '지난 도착');
+      assert.ok(p.stops[pi].arrive <= base.stops[pi].arrive && p.stops[pi].arrive >= base.stops[pi].arrive - 30, '도착은 30분까지만 당김');
+      assert.ok(p.feeds[i].fed && p.feeds[i].at >= p.stops[pi].arrive && p.feeds[i].at + 25 <= p.stops[pi].leave);
       for (let k = i + 1; k < p.feeds.length; k++) { const w = p.feeds[k].at - p.feeds[k - 1].at; if (p.feeds[k].ok) assert.ok(w >= p.input.gap - 45 && w <= p.input.gap + 20, `${r.name} 간격 ${w}`); }
       assert.equal(p.nextFeed, p.feeds.at(-1).at + p.input.gap); assert.ok(p.nextFeed > p.end, '빠뜨린 수유');
-      assert.ok(p.end <= Math.max(p.limit, p.stops[si].leave)); assert.equal(new Set(p.stops.map((s) => s.p.k)).size, p.stops.length);
-      for (let k = si + 1; k < p.stops.length; k++) assert.equal(p.stops[k].arrive, p.stops[k - 1].leave + travel(p.stops[k - 1].p, p.stops[k].p).min);
+      assert.ok(p.end <= Math.max(p.limit, p.stops[pi].leave)); assert.equal(new Set(p.stops.map((s) => s.p.k)).size, p.stops.length);
+      for (let k = pi + 1; k < p.stops.length; k++) assert.equal(p.stops[k].arrive, p.stops[k - 1].leave + travel(p.stops[k - 1].p, p.stops[k].p).min);
       const again = makePlan(r.places, Object.fromEntries(new URLSearchParams(toQuery(p.input))));
       if (i === 0) assert.deepEqual(again.stops.map((s) => [s.p.k, s.arrive, s.leave]), p.stops.map((s) => [s.p.k, s.arrive, s.leave]), '주소로 다시 열기');
     }
   }
-  t.diagnostic(`${n}가지 중 수유실을 더 놓친 것 ${miss}`); assert.ok(miss / n < 0.1, `${miss}/${n}`);
+  t.diagnostic(`${n}가지 중 수유실을 더 놓친 것 ${miss}, 15분 단추로 놓친 것 ${miss15}`); assert.equal(miss15, 0); assert.ok(miss / n < 0.1, `${miss}/${n}`);
 });
 test('F17 "AI가 부른 순서" 숫자: 따로 센 값과 같고, 순서만 바꾼 코스는 같은 장소다', { skip }, () => {
   const f = orderFact(site, regions);
@@ -192,7 +195,7 @@ test('F19 잰 수유를 코스에 넣기: 나들이 날·낮·밤에 맞게, 걸
   for (const r of regions) {
     const plan = makePlan(r.places, {});
     const a = applyFeeding({ places: r.places, plan, start: 700, end: 738, day: true }); assert.equal(a.kind, 'day'); assert.equal(a.took, 38);
-    const p = makePlan(r.places, a.state); assert.deepEqual(p.feeds[0].took, 38); assert.equal(p.feeds[0].at, Math.max(700, plan.stops.find((s) => s.feeds.length).arrive));
+    const p = makePlan(r.places, a.state); assert.deepEqual(p.feeds[0].took, 38); assert.equal(p.feeds[0].at, 700, '누른 시각 그대로');
     const s0 = p.stops.find((s) => s.feeds.some((f) => f.fed)); assert.ok(s0.leave >= p.feeds[0].at + 43, '걸린 시간 + 5분'); assert.equal(check({ ...p, stops: [], feeds: [], miss: 0, input: { ...p.input, must: '' } }, r.places, {}), null);
     const again = makePlan(r.places, Object.fromEntries(new URLSearchParams(toQuery(p.input)))); assert.deepEqual(again.stops.map((s) => [s.p.k, s.arrive, s.leave]), p.stops.map((s) => [s.p.k, s.arrive, s.leave]));
     const b = applyFeeding({ places: r.places, plan, start: 750, end: 768, day: false }); assert.equal(b.kind, 'now'); const pb = makePlan(r.places, b.state);
@@ -203,4 +206,27 @@ test('F19 잰 수유를 코스에 넣기: 나들이 날·낮·밤에 맞게, 걸
   }
   assert.equal(applyFeeding({ places: [], plan: makePlan([], {}), start: 1300, end: 1310, day: false }).kind, 'none');
   assert.deepEqual(cleanInput({ fed: '12:00,15:00', took: '18,-4' }, near).took, [18, 0]); assert.deepEqual(cleanInput({ took: '18' }, near).took, []); assert.deepEqual(cleanInput({ fed: '12:00', took: '9999' }, near).took, [0]);
+});
+
+test('F20 누른 시각을 바꿔 적지 않는다: 일찍 도착해 먹이면 도착을 당기고, 더 이르면 앞 장소에서 먹인 것으로', { skip }, () => {
+  let early = 0; let back = 0;
+  for (const r of regions) for (const gap of [120, 150, 180]) {
+    const base = makePlan(r.places, { gap });
+    const i = 0; const si = base.stops.findIndex((s) => s.feeds.length);
+    if (si < 1) continue;
+    const s = base.stops[si]; const prev = base.stops[si - 1];
+    const p = refeed(r.places, base, i, s.arrive - 5);
+    assert.equal(p.feeds[0].at, s.arrive - 5); assert.equal(p.stops[si].arrive, s.arrive - 5);
+    assert.equal(p.stops[si].arrive - p.stops[si - 1].leave, s.arrive - prev.leave); early++;
+    if (prev.arrive + 5 < s.arrive - 30) {
+      const q = refeed(r.places, base, i, prev.arrive + 5);
+      assert.equal(q.feeds[0].at, prev.arrive + 5); assert.equal(q.feeds[0].k, prev.p.k); assert.equal(q.feeds[0].ok, prev.p.room); back++;
+    }
+    for (const x of [p, makePlan(r.places, { gap, fed: p.input.fed })]) {
+      for (let k = 1; k < x.stops.length; k++) assert.ok(x.stops[k].arrive >= x.stops[k - 1].leave);
+      for (const y of x.stops) for (const f of y.feeds) assert.ok(f.at >= y.arrive && f.at <= y.leave);
+    }
+    assert.deepEqual(makePlan(r.places, { gap, fed: p.input.fed }).feeds.map((f) => f.at), p.feeds.map((f) => f.at));
+  }
+  assert.ok(early > 3 && back > 0, `${early} ${back}`);
 });

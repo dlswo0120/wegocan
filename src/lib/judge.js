@@ -55,6 +55,10 @@ export function cleanDetail(d) {
   return Object.fromEntries(Object.entries(d).map(([k, v]) => [k, cleanText(v)]));
 }
 
+// 괄호 속은 덧붙임이라 빼고 있는지 없는지를 읽습니다.
+// 예: "유모차 무료대여 가능함 (단, 공원 내 동물원 출입 불가)"는 빌릴 수 있다는 기록입니다.
+const isNo = (v) => NO_WORD.test(String(v).replace(/\([^)]*\)/g, ' ').trim() || v);
+
 export function readSignals(d) {
   if (!d || typeof d !== 'object') return null;
   // "경사로 없음"은 들어갈 수 있다는 기록이 아닙니다(예: 라플란드). 이 말은 빼고 나머지로 봅니다.
@@ -66,15 +70,15 @@ export function readSignals(d) {
     routeBad: ROUTE_BAD.test(route),
     routeSome: ROUTE_SOME.test(route.replace(/(계단|단차|턱)[이가은는도]?\s*(전혀\s*)?없[가-힣]*/g, ' ')),
     routeBadPart: ROUTE_BAD.test(route) && !ROUTE_BAD.test(main) && ROUTE_OK.test(main),
-    restroom: has(d.restroom) && /장애인/.test(d.restroom) && !NO_WORD.test(d.restroom),
-    elevator: has(d.elevator) && !NO_WORD.test(d.elevator),
+    restroom: has(d.restroom) && /장애인/.test(d.restroom) && !isNo(d.restroom),
+    elevator: has(d.elevator) && !isNo(d.elevator),
     wheelchairRent: has(d.wheelchair) && /대여|비치/.test(d.wheelchair) && !/대여\s*(불가|안)/.test(d.wheelchair),
-    strollerRent: has(d.stroller) && !NO_WORD.test(d.stroller),
-    strollerNo: has(d.stroller) && NO_WORD.test(d.stroller),
+    strollerRent: has(d.stroller) && !isNo(d.stroller),
+    strollerNo: has(d.stroller) && isNo(d.stroller),
     parking: has(d.parking) && /장애인|가능|있/.test(d.parking) && !/불가/.test(d.parking),
-    lactation: has(d.lactationroom) && !NO_WORD.test(d.lactationroom),
+    lactation: has(d.lactationroom) && !isNo(d.lactationroom),
     diaper: /기저귀/.test(`${d.infantsfamilyetc || ''} ${d.lactationroom || ''} ${d.restroom || ''}`),
-    babyChair: (has(d.babysparechair) && !NO_WORD.test(d.babysparechair)) || /유아용\s*(보조|보호)?\s*의자|아기\s*의자/.test(d.infantsfamilyetc || ''),
+    babyChair: (has(d.babysparechair) && !isNo(d.babysparechair)) || /유아용\s*(보조|보호)?\s*의자|아기\s*의자/.test(d.infantsfamilyetc || ''),
     familyRestroom: /가족\s*화장실|키즈\s*화장실|유아용\s*화장실/.test(`${d.infantsfamilyetc || ''} ${d.restroom || ''}`),
   };
   return s;

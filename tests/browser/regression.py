@@ -181,7 +181,7 @@ async def main():
         del errs[n0:]  # 일부러 낸 연결 오류
         await pg.goto(B + '/roll/?party=<script>&ai=zzz&mode=pass&q='); await pg.wait_for_timeout(300)
         tc('B22', '이상한 주소 값에도 첫 화면이 열림', await pg.locator('.stop-item').count() > 0)
-        await pg.clock.install(time='2027-01-02T00:00:00+09:00') if hasattr(pg, 'clock') else None
+        await pg.clock.install(time='2027-01-20T00:00:00+09:00') if hasattr(pg, 'clock') else None
         await pg.goto(B + '/roll/'); await pg.clock.run_for(300)
         tc('B23', '갱신이 늦으면 지난 자료라고 알림', await pg.is_visible('#notice-stale') and '아직 받지 못했어요' in await pg.inner_text('#notice-stale'))
 
